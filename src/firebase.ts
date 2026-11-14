@@ -42,12 +42,12 @@ export const TRIAGE_SCHEMA = {
 
 type Mode = (typeof InferenceMode)[keyof typeof InferenceMode];
 
-function build(mode: Mode, schema: { [key: string]: unknown }): GenerativeModel {
+function build(mode: Mode, schema: { [key: string]: unknown }, cloudModel = "gemini-3.5-flash-lite"): GenerativeModel {
   return getGenerativeModel(ai, {
     mode,
     onDeviceParams: { promptOptions: { responseConstraint: schema } },
     inCloudParams: {
-      model: "gemini-3.5-flash-lite",
+      model: cloudModel,
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     },
   });
@@ -57,7 +57,7 @@ function build(mode: Mode, schema: { [key: string]: unknown }): GenerativeModel 
 // Trên máy = ONLY_ON_DEVICE; cloud = ONLY_IN_CLOUD và chỉ gọi sau khi người dùng đồng ý.
 export const deviceTriageModel = () => build(InferenceMode.ONLY_ON_DEVICE, TRIAGE_SCHEMA);
 export const deviceEntityModel = () => build(InferenceMode.ONLY_ON_DEVICE, ENTITY_SCHEMA);
-export const cloudTriageModel = () => build(InferenceMode.ONLY_IN_CLOUD, TRIAGE_SCHEMA);
+export const cloudTriageModel = (cloudModel?: string) => build(InferenceMode.ONLY_IN_CLOUD, TRIAGE_SCHEMA, cloudModel);
 export const anyModel = (mode: Mode) => build(mode, TRIAGE_SCHEMA);
 
 /** Model trên máy đã sẵn sàng chưa — kiểm tra trước để ONLY_ON_DEVICE không đứng chờ tải model nhiều phút. */

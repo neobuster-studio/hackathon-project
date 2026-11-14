@@ -96,8 +96,8 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
 }
 
 /** Chỉ gọi sau khi người dùng bấm đồng ý. Chỉ gửi văn bản đã che. */
-export async function analyzeInCloud(redacted: string) {
+export async function analyzeInCloud(redacted: string, cloudModel?: string) {
   const t0 = performance.now();
-  const res = await cloudTriageModel().generateContent(TRIAGE_PROMPT(redacted));
+  const res = await cloudTriageModel(cloudModel).generateContent(TRIAGE_PROMPT(redacted));
   return { ...normalizeTriage(JSON.parse(res.response.text())), source: res.response.inferenceSource ?? "in_cloud", ms: Math.round(performance.now() - t0) };
 }

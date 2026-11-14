@@ -177,6 +177,16 @@ mark.h.money { background: var(--fam-money-bg); color: var(--fam-money-ink); }
 .pill.safe { background: var(--safe-bg); color: var(--safe-ink); }
 .error { color: var(--scam-ink); }
 
+/* ---------- history ---------- */
+.history-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.switch { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-small); font-weight: 500; cursor: pointer; min-height: 44px; }
+.switch input { width: 20px; height: 20px; accent-color: var(--safe-mark); }
+.history { list-style: none; margin: 0 0 12px; padding: 0; }
+.history li { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.history-text { overflow-wrap: anywhere; }
+.history-meta { font-size: var(--fs-small); color: var(--muted); }
+@media (max-width: 640px) { .history li { grid-template-columns: 1fr; } }
+
 /* ---------- modes ---------- */
 body[data-mode="simple"] .detailed-only { display: none !important; }
 body[data-mode="simple"] { --fs-body: 18px; --fs-small: 16px; --fs-kpi: 34px; }

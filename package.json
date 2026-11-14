@@ -8,12 +8,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "build:ext": "vite build --config vite.ext.config.ts"
+    "build:ext": "vite build --config vite.ext.config.ts",
+    "test": "node tests/redact.test.mts && node tests/pipeline.test.mts",
+    "deploy": "npm run build && firebase deploy --only hosting,firestore:rules"
   },
   "dependencies": {
     "firebase": "^13.3.0"
   },
   "devDependencies": {
+    "firebase-tools": "^15.36.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   },

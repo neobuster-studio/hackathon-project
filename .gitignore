@@ -4,3 +4,5 @@ dist/
 !.env.example
 dist-ext/
 .taste-skill/
+.firebase/
+firebase-debug.log

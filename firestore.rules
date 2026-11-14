@@ -1,0 +1,22 @@
+rules_version = '2';
+// Second Look: each anonymous user can only touch their own history, which holds ONLY redacted text.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/checks/{checkId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['redacted', 'verdict', 'confidence', 'flags', 'source', 'hiddenCount', 'createdAt'])
+        && request.resource.data.redacted is string && request.resource.data.redacted.size() <= 4000
+        && request.resource.data.verdict in ['safe', 'suspicious', 'scam']
+        && request.resource.data.confidence is number && request.resource.data.confidence >= 0 && request.resource.data.confidence <= 1
+        && request.resource.data.flags is list && request.resource.data.flags.size() <= 5
+        && request.resource.data.source in ['on_device', 'in_cloud']
+        && request.resource.data.hiddenCount is int && request.resource.data.hiddenCount >= 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

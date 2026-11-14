@@ -5,6 +5,7 @@ import { analyzeLocally, analyzeInCloud, warmUpDevice, type LocalResult } from "
 import type { Triage } from "./pipeline";
 import { PRODUCT, SAMPLES, ADVICE, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
+import { loadSettings, settings, applyThresholds, saveCheck, listChecks, clearHistory } from "./cloud";
 
 type Fam = "contact" | "identity" | "money";
 const app = document.getElementById("app")!;
@@ -78,6 +79,17 @@ app.innerHTML = `
           </div>
           <button class="btn btn-secondary" id="ask-cloud" type="button" disabled>Ask the cloud for a deeper explanation ${ARROW}</button>
         </div>
+      </section>
+
+      <section class="card span-12" aria-labelledby="h-h">
+        <div class="history-head">
+          <div>
+            <h2 id="h-h">History</h2>
+            <p class="sub">Off unless you turn it on. Only the hidden version is kept, never your original message.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="keep-history" /><span>Keep a history of my checks</span></label>
+        </div>
+        <div id="history-body"><p class="empty-note">History is off.</p></div>
       </section>
 
       <section class="card span-12" id="cloud-card" aria-live="polite" aria-labelledby="c-h" hidden>
@@ -177,9 +189,11 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
     advice.textContent = "This browser can't run the quick check on the device. You can ask the cloud, and only the hidden version below is sent.";
     return;
   }
-  card.dataset.verdict = t.verdict;
-  word.textContent = VERDICT_WORD[t.verdict];
-  advice.textContent = ADVICE[t.verdict];
+  const verdict = applyThresholds(t.verdict, t.confidence);
+  t = { ...t, verdict };
+  card.dataset.verdict = verdict;
+  word.textContent = VERDICT_WORD[verdict];
+  advice.textContent = ADVICE[verdict];
   const h = document.createElement("h3");
   h.textContent = t.red_flags.length ? "Why" : "What we checked";
   const ul = document.createElement("ul");
@@ -188,7 +202,7 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
   flags.forEach((f, i) => {
     const li = document.createElement("li");
     li.textContent = f;
-    if (i >= 3) li.className = "detailed-only";
+    if (i >= settings.max_reasons_simple) li.className = "detailed-only";
     ul.append(li);
   });
   const meta = document.createElement("div");
@@ -270,6 +284,10 @@ checkBtn.addEventListener("click", async () => {
     current = await analyzeLocally(text);
     renderVerdict(current.triage, current);
     renderBorder(current);
+    if (current.triage) {
+      const t = current.triage;
+      void remember({ verdict: applyThresholds(t.verdict, t.confidence), confidence: t.confidence, flags: t.red_flags, source: t.source });
+    }
     if (current.notes.length) console.info("[Second Look]", current.notes.join(" | "));
   } catch (e) {
     $("v-h").textContent = "Couldn't check this message";
@@ -289,7 +307,9 @@ askBtn.addEventListener("click", async () => {
   $("c-sub").textContent = `Sending only the hidden version (${current.redacted.length} characters)…`;
   body.replaceChildren();
   try {
-    const c = await analyzeInCloud(current.redacted);
+    const c0 = await analyzeInCloud(current.redacted, settings.cloud_model);
+    const c = { ...c0, verdict: applyThresholds(c0.verdict, c0.confidence) };
+    void remember({ verdict: c.verdict, confidence: c.confidence, flags: c.red_flags, source: c.source });
     $("cross-note").textContent = `${current.redactions.length} details hidden · sent ${current.redacted.length} characters, no personal details`;
     $("c-sub").textContent = `Gemini in the cloud · ${(c.ms / 1000).toFixed(1)} s · received only the hidden version`;
     const left = document.createElement("div");
@@ -320,3 +340,65 @@ askBtn.addEventListener("click", async () => {
     askBtn.disabled = false;
   }
 });
+
+// ---------- history (Auth anonymous + Firestore; hidden version only) ----------
+const keep = $<HTMLInputElement>("keep-history");
+const historyBody = $("history-body");
+try { keep.checked = localStorage.getItem("sl-history") === "on"; } catch { /* ignore */ }
+
+async function remember(r: { verdict: "safe" | "suspicious" | "scam"; confidence: number; flags: string[]; source: string }) {
+  if (!keep.checked || !current) return;
+  try {
+    await saveCheck({ redacted: current.redacted, hiddenCount: current.redactions.length, ...r });
+    await renderHistory();
+  } catch (e) {
+    console.error(e);
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: "Couldn't save to history. Your check still worked." }));
+  }
+}
+
+async function renderHistory() {
+  if (!keep.checked) {
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "History is off." }));
+    return;
+  }
+  historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "Loading history…" }));
+  try {
+    const items = await listChecks(5);
+    historyBody.replaceChildren();
+    if (!items.length) {
+      historyBody.append(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "No saved checks yet. Your next check will appear here." }));
+      return;
+    }
+    const ul = document.createElement("ul");
+    ul.className = "history";
+    for (const it of items) {
+      const li = document.createElement("li");
+      const pill = Object.assign(document.createElement("span"), { className: `pill ${it.verdict}`, textContent: VERDICT_WORD[it.verdict] });
+      const txt = Object.assign(document.createElement("span"), { className: "history-text", textContent: it.redacted.length > 110 ? it.redacted.slice(0, 110) + "…" : it.redacted });
+      const when = Object.assign(document.createElement("span"), {
+        className: "history-meta num",
+        textContent: `${it.createdAt ? it.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Just now"} · ${it.hiddenCount} hidden · ${it.source === "on_device" ? "on device" : "cloud"}`,
+      });
+      li.append(pill, txt, when);
+      ul.append(li);
+    }
+    const del = Object.assign(document.createElement("button"), { type: "button", className: "linkish", textContent: "Delete my history" });
+    del.addEventListener("click", async () => {
+      del.disabled = true;
+      try { await clearHistory(); } catch (e) { console.error(e); }
+      renderHistory();
+    });
+    historyBody.append(ul, del);
+  } catch (e) {
+    console.error(e);
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: "Couldn't load history. Try again later." }));
+  }
+}
+
+keep.addEventListener("change", () => {
+  try { localStorage.setItem("sl-history", keep.checked ? "on" : "off"); } catch { /* ignore */ }
+  renderHistory();
+});
+renderHistory();
+loadSettings();
