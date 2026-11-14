@@ -5,7 +5,8 @@ import { analyzeLocally, analyzeInCloud, warmUpDevice, type LocalResult } from "
 import type { Triage } from "./pipeline";
 import { PRODUCT, SAMPLES, ADVICE, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
-import { loadSettings, settings, applyThresholds, saveCheck, listChecks, clearHistory } from "./cloud";
+import { loadSettings, settings, applyThresholds } from "./cloud";
+const historyApi = () => import("./history");
 
 type Fam = "contact" | "identity" | "money";
 const app = document.getElementById("app")!;
@@ -139,9 +140,9 @@ async function refreshDevice() {
   el.dataset.state = st;
   const text = {
     available: "On-device AI ready",
-    downloadable: "On-device AI available to install",
+    downloadable: "On-device AI not installed",
     downloading: "On-device AI downloading…",
-    unavailable: "On-device AI not available here · pattern rules only",
+    unavailable: "No on-device AI · pattern rules only",
   }[st];
   $("device-text").textContent = text;
   $<HTMLButtonElement>("device-enable").hidden = st !== "downloadable";
@@ -354,7 +355,7 @@ try { keep.checked = localStorage.getItem("sl-history") === "on"; } catch { /* i
 async function remember(r: { verdict: "safe" | "suspicious" | "scam"; confidence: number; flags: string[]; source: string }) {
   if (!keep.checked || !current) return;
   try {
-    await saveCheck({ redacted: current.redacted, hiddenCount: current.redactions.length, ...r });
+    await (await historyApi()).saveCheck({ redacted: current.redacted, hiddenCount: current.redactions.length, ...r });
     await renderHistory();
   } catch (e) {
     console.error(e);
@@ -369,7 +370,7 @@ async function renderHistory() {
   }
   historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "Loading history…" }));
   try {
-    const items = await listChecks(5);
+    const items = await (await historyApi()).listChecks(5);
     historyBody.replaceChildren();
     if (!items.length) {
       historyBody.append(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "No saved checks yet. Your next check will appear here." }));
@@ -391,7 +392,7 @@ async function renderHistory() {
     const del = Object.assign(document.createElement("button"), { type: "button", className: "linkish", textContent: "Delete my history" });
     del.addEventListener("click", async () => {
       del.disabled = true;
-      try { await clearHistory(); } catch (e) { console.error(e); }
+      try { await (await historyApi()).clearHistory(); } catch (e) { console.error(e); }
       renderHistory();
     });
     historyBody.append(ul, del);

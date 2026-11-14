@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "build:ext": "vite build --config vite.ext.config.ts",
     "test": "node tests/redact.test.mts && node tests/pipeline.test.mts",
-    "deploy": "npm run build && firebase deploy --only hosting,firestore:rules"
+    "deploy": "npm run build && firebase deploy --only hosting,firestore:rules,remoteconfig"
   },
   "dependencies": {
     "firebase": "^13.3.0"

@@ -1,0 +1,24 @@
+{
+  "parameters": {
+    "scam_min_confidence": {
+      "defaultValue": { "value": "0.7" },
+      "valueType": "NUMBER",
+      "description": "Below this confidence a 'scam' verdict is shown as 'Be careful'."
+    },
+    "safe_min_confidence": {
+      "defaultValue": { "value": "0.8" },
+      "valueType": "NUMBER",
+      "description": "Below this confidence a 'safe' verdict is shown as 'Be careful'."
+    },
+    "max_reasons_simple": {
+      "defaultValue": { "value": "3" },
+      "valueType": "NUMBER",
+      "description": "How many reasons Simple mode shows."
+    },
+    "cloud_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "valueType": "STRING",
+      "description": "Cloud model for the deeper explanation (Firebase AI Logic)."
+    }
+  }
+}

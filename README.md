@@ -34,8 +34,8 @@ Other design decisions:
 | **Firebase AI Logic** (hybrid inference) | Gemini Nano on the device, Gemini in the cloud, one JSON schema for both (`responseConstraint` / `responseJsonSchema`) |
 | **App Check** | Required by AI Logic. reCAPTCHA Enterprise (Fraud Defense) in production, debug tokens in development |
 | **Authentication** (anonymous) | A private, account-free identity for the optional history |
-| **Cloud Firestore** | Optional history: **only the hidden version**, off by default, deletable by the user. Security rules restrict each user to their own documents and validate every field |
-| **Remote Config** | Verdict thresholds (`scam_min_confidence`, `safe_min_confidence`), number of reasons in Simple mode, cloud model name |
+| **Cloud Firestore** | Optional history (the Auth + Firestore code is lazy-loaded only when history is turned on, so the first load stays small): **only the hidden version**, off by default, deletable by the user. Security rules restrict each user to their own documents and validate every field |
+| **Remote Config** | Verdict thresholds (`scam_min_confidence`, `safe_min_confidence`), number of reasons in Simple mode, cloud model name. The template is versioned in `remoteconfig.template.json` and deployed with the app |
 | **Hosting** | The public web app |
 
 ## Try it
@@ -57,7 +57,7 @@ Register the App Check debug token printed in the browser console under *Firebas
 
 **Chrome extension:** `VITE_APPCHECK_DEBUG=true npm run build:ext`, then load `dist-ext/` as an unpacked extension. The extension page is a separate origin and needs its own debug token.
 
-**Deploy:** set `VITE_RECAPTCHA_SITE_KEY` in `.env.local`, then `npm run deploy` (builds, deploys Hosting and the Firestore rules).
+**Deploy:** set `VITE_RECAPTCHA_SITE_KEY` (a Fraud Defense / reCAPTCHA Enterprise site key registered in App Check) in `.env.local`, then `npm run deploy` (builds, deploys Hosting, the Firestore rules and the Remote Config template).
 
 ## Project layout
 
@@ -66,7 +66,8 @@ src/redact.ts      layer 1: pattern redaction (with tests)
 src/pipeline.ts    prompts, schemas, entity merge, red-flag cleanup (with tests)
 src/analyze.ts     the privacy flow: on-device steps, consent-gated cloud call, timeouts, warm-up
 src/firebase.ts    Firebase app, App Check, hybrid models
-src/cloud.ts       Auth (anonymous), Firestore history, Remote Config thresholds
+src/cloud.ts       Remote Config thresholds
+src/history.ts     Auth (anonymous) + Firestore history, lazy-loaded
 src/main.ts        the screen
 firestore.rules    per-user history rules with field validation
 extension/         Chrome extension (MV3) page and manifest
