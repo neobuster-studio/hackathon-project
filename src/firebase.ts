@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "firebase/ai";
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
+import { ENTITY_SCHEMA } from "./pipeline";
 
 const env = import.meta.env;
 
@@ -14,8 +15,8 @@ export const app = initializeApp({
 });
 
 // App Check (bắt buộc với Firebase AI Logic).
-// Dev: bật debug token → SDK in token ra console, đăng ký token đó trong Firebase console.
-// VITE_APPCHECK_DEBUG=true: dùng cho bản extension thử nghiệm (origin chrome-extension:// không dùng được reCAPTCHA).
+// Dev: debug token → SDK in token ra console, đăng ký token đó trong Firebase console.
+// VITE_APPCHECK_DEBUG=true: dùng cho bản extension (origin chrome-extension:// không dùng được reCAPTCHA).
 if (env.DEV || env.VITE_APPCHECK_DEBUG === "true") {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
@@ -39,15 +40,36 @@ export const TRIAGE_SCHEMA = {
   required: ["verdict", "confidence", "red_flags", "summary"],
 };
 
-export function makeModel(mode: (typeof InferenceMode)[keyof typeof InferenceMode]) {
+type Mode = (typeof InferenceMode)[keyof typeof InferenceMode];
+
+function build(mode: Mode, schema: { [key: string]: unknown }): GenerativeModel {
   return getGenerativeModel(ai, {
     mode,
-    onDeviceParams: { promptOptions: { responseConstraint: TRIAGE_SCHEMA } },
+    onDeviceParams: { promptOptions: { responseConstraint: schema } },
     inCloudParams: {
       model: "gemini-3.5-flash-lite",
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: TRIAGE_SCHEMA },
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
     },
   });
+}
+
+// Riêng tư: KHÔNG dùng PREFER_ON_DEVICE trong luồng sản phẩm — nó tự chuyển lên cloud mà không hỏi.
+// Trên máy = ONLY_ON_DEVICE; cloud = ONLY_IN_CLOUD và chỉ gọi sau khi người dùng đồng ý.
+export const deviceTriageModel = () => build(InferenceMode.ONLY_ON_DEVICE, TRIAGE_SCHEMA);
+export const deviceEntityModel = () => build(InferenceMode.ONLY_ON_DEVICE, ENTITY_SCHEMA);
+export const cloudTriageModel = () => build(InferenceMode.ONLY_IN_CLOUD, TRIAGE_SCHEMA);
+export const anyModel = (mode: Mode) => build(mode, TRIAGE_SCHEMA);
+
+/** Model trên máy đã sẵn sàng chưa — kiểm tra trước để ONLY_ON_DEVICE không đứng chờ tải model nhiều phút. */
+export async function deviceModelStatus(): Promise<"available" | "downloadable" | "downloading" | "unavailable"> {
+  const LM = (globalThis as unknown as { LanguageModel?: { availability: () => Promise<string> } }).LanguageModel;
+  if (!LM) return "unavailable";
+  try {
+    const s = await LM.availability();
+    return s === "available" || s === "downloadable" || s === "downloading" ? s : "unavailable";
+  } catch {
+    return "unavailable";
+  }
 }
 
 export { InferenceMode };

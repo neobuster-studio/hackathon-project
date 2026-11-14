@@ -5,24 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hybrid test harness</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
-    textarea { width: 100%; height: 160px; font: inherit; }
-    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; min-height: 120px; }
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    textarea { width: 100%; height: 140px; font: inherit; box-sizing: border-box; }
+    pre { background: #f4f4f4; padding: 12px; white-space: pre-wrap; min-height: 80px; }
     .row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cols > div { border: 1px solid #ccc; padding: 8px; white-space: pre-wrap; min-height: 60px; }
+    mark.hidden-data { background: #ffd6d6; }
+    mark.placeholder { background: #d6ecff; }
+    @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <h1>Hybrid test harness</h1>
-  <textarea id="input">URGENT: Your bank account 0123456789012 has been locked. Call +84 912 345 678 or email support@secure-bank-verify.com now. Your OTP code is 482913. Verify here: https://secure-bank-verify.com/login?session=abc123token</textarea>
+  <textarea id="input">Hi John Smith, URGENT: your bank account 0123456789012 has been locked. Call +84 912 345 678 or email support@secure-bank-verify.com now. Your OTP code is 482913. Verify here: https://secure-bank-verify.com/login?session=abc123token. Card delivery to 12 Nguyen Trai Street, Hanoi is on hold.</textarea>
   <div class="row">
-    <button id="btn-download">1. Load on-device model</button>
-    <select id="mode">
-      <option value="prefer_on_device">prefer_on_device</option>
-      <option value="only_on_device">only_on_device</option>
-      <option value="only_in_cloud">only_in_cloud</option>
-      <option value="prefer_in_cloud">prefer_in_cloud</option>
-    </select>
-    <button id="btn-analyze">2. Analyze</button>
+    <button id="btn-download">Load on-device model</button>
+    <button id="btn-check">1. Check privately (on this device)</button>
+  </div>
+  <div class="cols">
+    <div><strong>Your message (stays on this device)</strong><div id="original"></div></div>
+    <div><strong>What the cloud would receive</strong><div id="outgoing"></div></div>
+  </div>
+  <div id="consent" hidden>
+    <p>Want a deeper explanation? Only the text in the right column will be sent to Google's cloud model.</p>
+    <button id="btn-cloud">2. Send redacted text for deeper analysis</button>
   </div>
   <pre id="log"></pre>
   <script type="module" src="/src/main.ts"></script>
