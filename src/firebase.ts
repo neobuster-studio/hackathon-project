@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
 import { ENTITY_SCHEMA } from "./pipeline";
 
@@ -21,8 +21,8 @@ if (env.DEV || env.VITE_APPCHECK_DEBUG === "true") {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
 initializeAppCheck(app, {
-  // Ở chế độ debug, provider không được gọi; production dùng site key reCAPTCHA v3.
-  provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_SITE_KEY || "debug-placeholder"),
+  // Ở chế độ debug, provider không được gọi; production dùng site key Fraud Defense (reCAPTCHA Enterprise).
+  provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY || "debug-placeholder"),
   isTokenAutoRefreshEnabled: true,
 });
 
