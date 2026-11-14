@@ -275,6 +275,11 @@ checkBtn.addEventListener("click", async () => {
     msg.focus();
     return;
   }
+  if (text.split(/\s+/).length < 4 || text.length < 20) {
+    $("check-hint").textContent = "That's too short to judge. Paste the whole message.";
+    msg.focus();
+    return;
+  }
   $("check-hint").textContent = "Runs on this device.";
   checkBtn.disabled = true;
   askBtn.disabled = true;
