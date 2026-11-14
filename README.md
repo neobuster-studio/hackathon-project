@@ -32,7 +32,7 @@ Other design decisions:
 | Product | Use |
 |---|---|
 | **Firebase AI Logic** (hybrid inference) | Gemini Nano on the device, Gemini in the cloud, one JSON schema for both (`responseConstraint` / `responseJsonSchema`) |
-| **App Check** | Required by AI Logic. reCAPTCHA Enterprise in production, debug tokens in development |
+| **App Check** | Required by AI Logic. reCAPTCHA v3 in production, debug tokens in development |
 | **Authentication** (anonymous) | A private, account-free identity for the optional history |
 | **Cloud Firestore** | Optional history: **only the hidden version**, off by default, deletable by the user. Security rules restrict each user to their own documents and validate every field |
 | **Remote Config** | Verdict thresholds (`scam_min_confidence`, `safe_min_confidence`), number of reasons in Simple mode, cloud model name |
