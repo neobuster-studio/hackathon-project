@@ -34,6 +34,20 @@ async function getDeviceModels() {
   return deviceModels;
 }
 
+/** Nạp sẵn model trên máy (gọi khi người dùng bắt đầu thao tác) để lần kiểm tra đầu không bị khởi động nguội. */
+let warming: Promise<void> | null = null;
+export function warmUpDevice(): Promise<void> {
+  if (!warming) {
+    warming = (async () => {
+      if ((await deviceModelStatus()) !== "available") { warming = null; return; }
+      const m = await getDeviceModels();
+      // một lượt nhỏ để nạp trọng số vào GPU
+      await withTimeout(m.entity.generateContent(ENTITY_PROMPT("Hello from the warm-up.")), 90_000, "Warm-up").catch(() => undefined);
+    })().catch(() => { warming = null; });
+  }
+  return warming ?? Promise.resolve();
+}
+
 export async function analyzeLocally(input: string): Promise<LocalResult> {
   const notes: string[] = [];
   const r1 = redact(input);
@@ -44,6 +58,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
   let models: Awaited<ReturnType<typeof getDeviceModels>> | null = null;
   if (deviceStatus === "available") {
     try {
+      await withTimeout(warmUpDevice(), 60_000, "On-device warm-up").catch(() => undefined);
       models = await getDeviceModels();
     } catch (e) {
       notes.push("Could not start the on-device model: " + String(e));

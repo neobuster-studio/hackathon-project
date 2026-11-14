@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Hybrid AI extension test",
+  "name": "Second Look",
   "version": "0.0.1",
-  "description": "Test: Firebase AI Logic hybrid inference inside a Chrome extension page.",
+  "description": "Private scam check: personal details are hidden on your device before anything is sent.",
   "action": { "default_title": "Open test page" },
   "background": { "service_worker": "sw.js" },
   "minimum_chrome_version": "139"

@@ -25,4 +25,11 @@ check(
   ["12345", "14/11/2026", "$1,299.99"],
 );
 check("IBAN DE89 3704 0044 0532 0130 00 please transfer today", ["3704 0044", " 00 "], ["please transfer today"]);
+{
+  const r = redact("Your bank account 0123456789012 is locked. Call +84 912 345 678 or 0912345678.");
+  const kinds = r.redactions.map((x) => x.kind);
+  assert.ok(r.text.includes("[ACCOUNT_1]"), "số tài khoản phải mang nhãn ACCOUNT: " + r.text);
+  assert.equal(kinds.filter((k) => k === "PHONE").length, 2, "2 SĐT: " + r.text);
+  console.log("OK:", r.text);
+}
 console.log("Tất cả kiểm tra đều qua.");

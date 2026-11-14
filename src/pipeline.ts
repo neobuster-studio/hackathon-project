@@ -47,7 +47,7 @@ export const ENTITY_SCHEMA = {
 
 const DESCRIBE: Record<string, string> = {
   PHONE: "a phone number", EMAIL: "an email address", OTP: "a one-time code", CARD: "a card number",
-  IBAN: "a bank account", NUMBER: "an account number", PERSON: "a person's name", ADDRESS: "an address",
+  IBAN: "a bank account", ACCOUNT: "an account number", NUMBER: "an account number", PERSON: "a person's name", ADDRESS: "an address",
   URL_QUERY: "",
 };
 

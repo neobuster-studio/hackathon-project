@@ -33,17 +33,26 @@ export function redact(input: string): RedactResult {
   const counters: Record<string, number> = {};
   let text = input;
   for (const { kind, re } of RULES) {
-    text = text.replace(re, (match: string, group1?: unknown) => {
+    text = text.replace(re, (match: string, ...args: unknown[]) => {
+      const group1 = typeof args[0] === "string" ? args[0] : undefined;
+      const offset = args.find((a) => typeof a === "number") as number;
+      const whole = args.find((a, i) => typeof a === "string" && i > 0 && a.length >= match.length) as string | undefined;
       if (match.startsWith("[") && match.endsWith("]")) return match;
       // PHONE regex dễ ăn nhầm ngày tháng ngắn: bỏ qua nếu < 9 chữ số
-      if (kind === "PHONE" && match.replace(/\D/g, "").length < 9) return match;
-      const n = (counters[kind] = (counters[kind] ?? 0) + 1);
-      const placeholder = `[${kind}_${n}]`;
-      if (kind === "OTP" && typeof group1 === "string") {
+      if ((kind === "PHONE" || kind === "NUMBER") && match.replace(/\D/g, "").length < 9) return match;
+      // Ngữ cảnh: dãy số đứng sau "account / acct / card / iban" là số tài khoản, không phải SĐT
+      let k = kind;
+      if ((kind === "PHONE" || kind === "NUMBER") && whole !== undefined) {
+        const before = whole.slice(Math.max(0, offset - 24), offset).toLowerCase();
+        if (/\b(account|acct|a\/c|card|iban)\b[^\n]{0,12}$/.test(before)) k = "ACCOUNT";
+      }
+      const n = (counters[k] = (counters[k] ?? 0) + 1);
+      const placeholder = `[${k}_${n}]`;
+      if (kind === "OTP" && group1) {
         redactions.push({ kind, original: group1, placeholder });
         return match.replace(group1, placeholder);
       }
-      redactions.push({ kind, original: match, placeholder });
+      redactions.push({ kind: k, original: match, placeholder });
       return placeholder;
     });
   }
