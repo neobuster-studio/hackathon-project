@@ -15,7 +15,8 @@ export const app = initializeApp({
 
 // App Check (bắt buộc với Firebase AI Logic).
 // Dev: bật debug token → SDK in token ra console, đăng ký token đó trong Firebase console.
-if (env.DEV) {
+// VITE_APPCHECK_DEBUG=true: dùng cho bản extension thử nghiệm (origin chrome-extension:// không dùng được reCAPTCHA).
+if (env.DEV || env.VITE_APPCHECK_DEBUG === "true") {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
 initializeAppCheck(app, {
