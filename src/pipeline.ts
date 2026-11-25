@@ -1,4 +1,4 @@
-// Logic thuần (không gọi Firebase) — test được bằng Node.
+// Pure logic (no Firebase calls) — testable in Node.
 import type { Redaction } from "./redact";
 
 export type Verdict = "safe" | "suspicious" | "scam";
@@ -51,7 +51,7 @@ const DESCRIBE: Record<string, string> = {
   URL_QUERY: "",
 };
 
-/** Thay ô che bằng cụm mô tả, bỏ red flag chỉ gồm ô che, gộp trùng, tối đa 5. */
+/** Replace placeholders with descriptive phrases, drop red flags that are only placeholders, dedupe, max 5. */
 export function cleanFlags(flags: unknown): string[] {
   if (!Array.isArray(flags)) return [];
   const out: string[] = [];
@@ -59,7 +59,7 @@ export function cleanFlags(flags: unknown): string[] {
   for (const f of flags) {
     if (typeof f !== "string") continue;
     const bare = f.replace(PLACEHOLDER, "").replace(/[^\p{L}\p{N}]+/gu, "");
-    if (!bare) continue; // chỉ là ô che
+    if (!bare) continue; // placeholder only
     const s = f
       .replace(PLACEHOLDER, (ph) => DESCRIBE[ph.slice(1, ph.lastIndexOf("_"))] ?? "personal data")
       .replace(/\s{2,}/g, " ")
@@ -86,8 +86,8 @@ export function normalizeTriage(raw: unknown): Triage {
 }
 
 /**
- * Áp kết quả model (lớp 2) lên văn bản đã che bằng regex.
- * Chỉ nhận thực thể xuất hiện NGUYÊN VĂN trong văn bản (chống model bịa), dài ≥ 3 ký tự, không chứa ô che.
+ * Apply the model's (layer 2) entities to the regex-redacted text.
+ * Only accepts entities that appear VERBATIM in the text (guards against hallucination), ≥ 3 chars, no placeholders.
  */
 export function applyEntities(
   text: string,
@@ -98,7 +98,7 @@ export function applyEntities(
   if (!Array.isArray(entities)) return { text, redactions };
   const counters: Record<string, number> = {};
   for (const r of existing) counters[r.kind] = Math.max(counters[r.kind] ?? 0, Number(r.placeholder.match(/_(\d+)\]$/)?.[1] ?? 0));
-  // dài trước để "12 Nguyen Trai Street" được che trước "Nguyen Trai"
+  // longest first so "12 Nguyen Trai Street" is hidden before "Nguyen Trai"
   const list = entities
     .filter((e): e is { text: string; type: string } => !!e && typeof e.text === "string" && typeof e.type === "string")
     .map((e) => ({ text: e.text.trim(), kind: e.type === "ADDRESS" ? "ADDRESS" : "PERSON" }))
@@ -106,7 +106,7 @@ export function applyEntities(
     .sort((a, b) => b.text.length - a.text.length);
   PLACEHOLDER.lastIndex = 0;
   for (const e of list) {
-    if (!text.includes(e.text)) continue; // đã bị che bởi thực thể dài hơn
+    if (!text.includes(e.text)) continue; // already hidden by a longer entity
     const n = (counters[e.kind] = (counters[e.kind] ?? 0) + 1);
     const placeholder = `[${e.kind}_${n}]`;
     text = text.split(e.text).join(placeholder);

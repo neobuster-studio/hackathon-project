@@ -1,8 +1,8 @@
-// Biểu tượng tự vẽ (SVG, outline 1.5px, dùng currentColor). Chuỗi hằng — không chứa dữ liệu người dùng.
+// Hand-drawn icons (SVG, 1.5px outline, currentColor). Constant strings — no user data.
 const svg = (body: string, vb = "0 0 24 24") =>
   `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
-// Logo: hai khung chồng nhau (nhìn lần hai) với đường biên đứt ở giữa
+// Logo: two overlapping frames (a second look) with a dashed border between them
 export const LOGO = `<svg viewBox="0 0 28 28" aria-hidden="true">
   <rect x="1" y="1" width="26" height="26" rx="8" fill="#1b1d1f"/>
   <circle cx="11" cy="14" r="5" fill="none" stroke="#dcf1ff" stroke-width="2"/>

@@ -130,7 +130,7 @@ for (const s of SAMPLES) {
   samplesEl.append(b);
 }
 
-// Nạp sẵn model khi người dùng bắt đầu nhập / dán (thao tác người dùng = được phép khởi tạo model)
+// Warm up the model when the user starts typing / pasting (a user gesture allows model initialisation)
 msg.addEventListener("focus", () => { warmUpDevice(); }, { once: true });
 
 // ---------- on-device status ----------

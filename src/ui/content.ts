@@ -1,7 +1,7 @@
-// Tên sản phẩm ở MỘT chỗ — đổi tên chỉ cần sửa đây.
+// Product name lives in ONE place — rename here only.
 export const PRODUCT = { name: "Second Look", tagline: "private scam check" };
 
-// Tin nhắn mẫu để thử ngay (nội dung bịa, số/địa chỉ không có thật).
+// Sample messages to try right away (made up; numbers/addresses are not real).
 export const SAMPLES: { label: string; text: string }[] = [
   {
     label: "Bank alert SMS",
@@ -38,7 +38,7 @@ export const ADVICE = {
 
 export const VERDICT_WORD = { scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
 
-// Nhóm dữ liệu bị che → họ màu
+// Redacted data category → colour family
 export const FAMILY: Record<string, "contact" | "identity" | "money"> = {
   PHONE: "contact", EMAIL: "contact",
   PERSON: "identity", ADDRESS: "identity",

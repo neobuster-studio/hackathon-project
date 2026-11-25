@@ -1,13 +1,13 @@
-// Firebase Auth (ẩn danh) + Firestore (lịch sử — CHỈ bản đã che) + Remote Config (ngưỡng).
+// Firebase Auth (anonymous) + Firestore (history — redacted text ONLY) + Remote Config (thresholds).
 import { app } from "./firebase";
 import { getRemoteConfig, fetchAndActivate, getValue } from "firebase/remote-config";
 import type { Verdict } from "./pipeline";
 
 // ---------- Remote Config ----------
 export const RC_DEFAULTS = {
-  scam_min_confidence: 0.7, // dưới ngưỡng này, "scam" hạ thành "suspicious"
-  safe_min_confidence: 0.8, // dưới ngưỡng này, "safe" hạ thành "suspicious"
-  max_reasons_simple: 3,    // số lý do hiện ở chế độ Simple
+  scam_min_confidence: 0.7, // below this, "scam" is downgraded to "suspicious"
+  safe_min_confidence: 0.8, // below this, "safe" is downgraded to "suspicious"
+  max_reasons_simple: 3,    // number of reasons shown in Simple mode
   cloud_model: "gemini-3.5-flash-lite",
 };
 export type Settings = typeof RC_DEFAULTS;
@@ -29,7 +29,7 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
-/** Áp ngưỡng Remote Config lên kết luận của model (thận trọng: không chắc thì "suspicious"). */
+/** Apply Remote Config thresholds to the model verdict (cautious: when unsure, "suspicious"). */
 export function applyThresholds(verdict: Verdict, confidence: number, s: Settings = settings): Verdict {
   if (verdict === "scam" && confidence < s.scam_min_confidence) return "suspicious";
   if (verdict === "safe" && confidence < s.safe_min_confidence) return "suspicious";

@@ -1,5 +1,5 @@
-// Lớp 1 của cổng riêng tư: chạy trên mọi máy, không cần model.
-// Che các mẫu dữ liệu nhạy cảm dễ nhận dạng trước khi bất cứ thứ gì rời khỏi máy.
+// Layer 1 of the privacy gate: runs on every device, no model needed.
+// Hides easily recognisable sensitive patterns before anything leaves the device.
 
 export interface Redaction {
   kind: string;
@@ -12,19 +12,19 @@ export interface RedactResult {
   redactions: Redaction[];
 }
 
-// Thứ tự quan trọng: mẫu cụ thể trước, mẫu chung sau.
+// Order matters: specific patterns first, generic ones last.
 const RULES: { kind: string; re: RegExp }[] = [
   { kind: "EMAIL", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
-  // URL có tham số query (thường chứa token/mã phiên) — giữ domain, che phần query
+  // URLs with query params (often tokens/session ids) — keep the domain, hide the query
   { kind: "URL_QUERY", re: /(?<=https?:\/\/[^\s?#]+)\?[^\s#]+/g },
   { kind: "IBAN", re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g },
-  // Số thẻ: 4 nhóm 4 số (cách bằng dấu cách/gạch) hoặc 15–16 số liền
+  // Card numbers: 4 groups of 4 digits (space/dash separated) or 15–16 consecutive digits
   { kind: "CARD", re: /\b(?:\d{4}[ -]){3}\d{4}\b|\b\d{15,16}\b/g },
-  // OTP / mã xác thực đi kèm từ khoá
+  // OTP / verification codes next to a keyword
   { kind: "OTP", re: /\b(?:otp|code|pin|passcode|verification)\b[^\d\n]{0,20}(\d{4,8})\b/gi },
-  // Số điện thoại quốc tế hoặc nội địa (≥ 9 chữ số)
+  // International or local phone numbers (≥ 9 digits)
   { kind: "PHONE", re: /(?:\+\d{1,3}[ .-]?)?(?:\(?\d{2,4}\)?[ .-]?){2,4}\d{3,4}\b/g },
-  // Dãy số dài còn lại (số tài khoản, CCCD/SSN…)
+  // Remaining long digit runs (account numbers, national ID/SSN…)
   { kind: "NUMBER", re: /\b\d{8,}\b/g },
 ];
 
@@ -38,9 +38,9 @@ export function redact(input: string): RedactResult {
       const offset = args.find((a) => typeof a === "number") as number;
       const whole = args.find((a, i) => typeof a === "string" && i > 0 && a.length >= match.length) as string | undefined;
       if (match.startsWith("[") && match.endsWith("]")) return match;
-      // PHONE regex dễ ăn nhầm ngày tháng ngắn: bỏ qua nếu < 9 chữ số
+      // The PHONE regex can swallow short dates: skip if < 9 digits
       if ((kind === "PHONE" || kind === "NUMBER") && match.replace(/\D/g, "").length < 9) return match;
-      // Ngữ cảnh: dãy số đứng sau "account / acct / card / iban" là số tài khoản, không phải SĐT
+      // Context: digits after "account / acct / card / iban" are an account number, not a phone number
       let k = kind;
       if ((kind === "PHONE" || kind === "NUMBER") && whole !== undefined) {
         const before = whole.slice(Math.max(0, offset - 24), offset).toLowerCase();

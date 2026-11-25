@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 
-// Build riêng cho Chrome extension: root = extension/, đọc .env ở thư mục dự án.
+// Separate build for the Chrome extension: root = extension/, reads .env from the project root.
 export default defineConfig({
   root: resolve(__dirname, "extension"),
   envDir: __dirname,

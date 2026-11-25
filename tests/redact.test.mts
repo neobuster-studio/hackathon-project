@@ -1,11 +1,11 @@
-// Chạy: node tests/redact.test.mts  (Node ≥ 23 tự bỏ kiểu TypeScript)
+// Run: node tests/redact.test.mts  (Node ≥ 23 strips TypeScript types natively)
 import assert from "node:assert/strict";
 import { redact } from "../src/redact.ts";
 
 function check(input: string, mustHide: string[], mustKeep: string[]) {
   const r = redact(input);
-  for (const s of mustHide) assert.ok(!r.text.includes(s), `chưa che "${s}" trong: ${r.text}`);
-  for (const s of mustKeep) assert.ok(r.text.includes(s), `che nhầm "${s}" trong: ${r.text}`);
+  for (const s of mustHide) assert.ok(!r.text.includes(s), `not hidden "${s}" in: ${r.text}`);
+  for (const s of mustKeep) assert.ok(r.text.includes(s), `wrongly hidden "${s}" in: ${r.text}`);
   console.log("OK:", r.text);
 }
 
@@ -28,8 +28,8 @@ check("IBAN DE89 3704 0044 0532 0130 00 please transfer today", ["3704 0044", " 
 {
   const r = redact("Your bank account 0123456789012 is locked. Call +84 912 345 678 or 0912345678.");
   const kinds = r.redactions.map((x) => x.kind);
-  assert.ok(r.text.includes("[ACCOUNT_1]"), "số tài khoản phải mang nhãn ACCOUNT: " + r.text);
-  assert.equal(kinds.filter((k) => k === "PHONE").length, 2, "2 SĐT: " + r.text);
+  assert.ok(r.text.includes("[ACCOUNT_1]"), "account number must be labelled ACCOUNT: " + r.text);
+  assert.equal(kinds.filter((k) => k === "PHONE").length, 2, "2 phone numbers: " + r.text);
   console.log("OK:", r.text);
 }
-console.log("Tất cả kiểm tra đều qua.");
+console.log("All redaction checks passed.");

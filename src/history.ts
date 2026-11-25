@@ -1,4 +1,4 @@
-// Lịch sử: Firebase Auth (ẩn danh) + Firestore — CHỈ bản đã che. Tải lười (lazy) khi người dùng bật lịch sử.
+// History: Firebase Auth (anonymous) + Firestore — redacted text ONLY. Lazy-loaded when the user turns history on.
 import { app } from "./firebase";
 import { getAuth, signInAnonymously, type User } from "firebase/auth";
 import {
@@ -31,7 +31,7 @@ export interface HistoryItem {
 
 const MAX_TEXT = 4000;
 
-/** Lưu MỘT lần kiểm tra. Chỉ nhận văn bản đã che — gọi nơi khác truyền bản gốc là lỗi thiết kế. */
+/** Save ONE check. Accepts redacted text only — passing the original from anywhere is a design bug. */
 export async function saveCheck(item: Omit<HistoryItem, "id" | "createdAt">): Promise<void> {
   const u = await user();
   await addDoc(collection(db, "users", u.uid, "checks"), {

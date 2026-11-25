@@ -1,4 +1,4 @@
-// Luồng riêng tư: che trên máy → đánh giá trên máy → (chỉ khi đồng ý) phân tích sâu trên cloud.
+// Private flow: redact on device → judge on device → (only with consent) deeper analysis in the cloud.
 import { redact, type Redaction } from "./redact";
 import { applyEntities, normalizeTriage, TRIAGE_PROMPT, ENTITY_PROMPT, type Triage } from "./pipeline";
 import { deviceEntityModel, deviceTriageModel, cloudTriageModel, deviceModelStatus } from "./firebase";
@@ -7,14 +7,14 @@ export interface LocalResult {
   original: string;
   redacted: string;
   redactions: Redaction[];
-  /** "regex" = chỉ lớp 1; "regex+nano" = có thêm lớp 2 che tên/địa chỉ */
+  /** "regex" = layer 1 only; "regex+nano" = plus layer 2 that hides names/addresses */
   privacyLayers: "regex" | "regex+nano";
   deviceStatus: Awaited<ReturnType<typeof deviceModelStatus>>;
   triage?: Triage & { source: string; ms: number };
   notes: string[];
 }
 
-/** Không để app treo: quá hạn thì báo lỗi để chuyển sang phương án dự phòng. */
+/** Never let the app hang: on timeout, throw so the caller can fall back. */
 function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   return Promise.race([
     p,
@@ -22,7 +22,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   ]);
 }
 
-// Tạo model một lần, khởi tạo model trên máy một lần (ONLY_ON_DEVICE chờ vô hạn nếu chưa khởi tạo).
+// Create the model once and initialise the on-device model once (ONLY_ON_DEVICE waits forever if it was never initialised).
 let deviceModels: { entity: ReturnType<typeof deviceEntityModel>; triage: ReturnType<typeof deviceTriageModel> } | null = null;
 async function getDeviceModels() {
   if (!deviceModels) {
@@ -34,14 +34,14 @@ async function getDeviceModels() {
   return deviceModels;
 }
 
-/** Nạp sẵn model trên máy (gọi khi người dùng bắt đầu thao tác) để lần kiểm tra đầu không bị khởi động nguội. */
+/** Warm up the on-device model (called on first user interaction) so the first check is not a cold start. */
 let warming: Promise<void> | null = null;
 export function warmUpDevice(): Promise<void> {
   if (!warming) {
     warming = (async () => {
       if ((await deviceModelStatus()) !== "available") { warming = null; return; }
       const m = await getDeviceModels();
-      // một lượt nhỏ để nạp trọng số vào GPU
+      // a tiny prompt to load the weights onto the GPU
       await withTimeout(m.entity.generateContent(ENTITY_PROMPT("Hello from the warm-up.")), 90_000, "Warm-up").catch(() => undefined);
     })().catch(() => { warming = null; });
   }
@@ -66,7 +66,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
   }
 
   if (models) {
-    // Lớp 2: Nano tìm tên người / địa chỉ. Đầu vào là văn bản ĐÃ che bằng regex.
+    // Layer 2: Nano finds person names / addresses. Input is text ALREADY redacted by regex.
     try {
       const res = await withTimeout(models.entity.generateContent(ENTITY_PROMPT(text)), 30_000, "Name/address detection");
       const parsed = JSON.parse(res.response.text()) as { entities?: unknown };
@@ -76,7 +76,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
       notes.push("On-device name/address detection failed; only pattern-based redaction was applied. " + String(e));
     }
 
-    // Đánh giá nhanh trên máy
+    // Quick verdict on device
     try {
       const t0 = performance.now();
       const res = await withTimeout(models.triage.generateContent(TRIAGE_PROMPT(text)), 30_000, "On-device check");
@@ -95,7 +95,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
   return { original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes };
 }
 
-/** Chỉ gọi sau khi người dùng bấm đồng ý. Chỉ gửi văn bản đã che. */
+/** Call only after the user has consented. Sends redacted text only. */
 export async function analyzeInCloud(redacted: string, cloudModel?: string) {
   const t0 = performance.now();
   const res = await cloudTriageModel(cloudModel).generateContent(TRIAGE_PROMPT(redacted));
