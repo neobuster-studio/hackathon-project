@@ -102,15 +102,35 @@ export function applyEntities(
   const list = entities
     .filter((e): e is { text: string; type: string } => !!e && typeof e.text === "string" && typeof e.type === "string")
     .map((e) => ({ text: e.text.trim(), kind: e.type === "ADDRESS" ? "ADDRESS" : "PERSON" }))
-    .filter((e) => e.text.length >= 3 && !PLACEHOLDER.test(e.text) && text.includes(e.text))
+    .filter((e) => e.text.length >= 3 && !/[[\]]/.test(e.text) && plausible(e) && countOutside(text, e.text) > 0)
     .sort((a, b) => b.text.length - a.text.length);
-  PLACEHOLDER.lastIndex = 0;
   for (const e of list) {
-    if (!text.includes(e.text)) continue; // already hidden by a longer entity
+    if (countOutside(text, e.text) === 0) continue; // already hidden by a longer entity
     const n = (counters[e.kind] = (counters[e.kind] ?? 0) + 1);
     const placeholder = `[${e.kind}_${n}]`;
-    text = text.split(e.text).join(placeholder);
+    text = replaceOutside(text, e.text, placeholder);
     redactions.push({ kind: e.kind, original: e.text, placeholder });
   }
   return { text, redactions };
+}
+
+// Split into [plain, placeholder, plain, ...]: odd indices are existing placeholders and are never touched,
+// so a model entity like "PHONE_1" can't turn "[PHONE_1]" into "[[ADDRESS_1]]".
+const PH_SPLIT = /(\[[A-Z_]+_\d+\])/;
+function countOutside(text: string, needle: string): number {
+  return text.split(PH_SPLIT).filter((part, i) => i % 2 === 0 && part.includes(needle)).length;
+}
+function replaceOutside(text: string, needle: string, rep: string): string {
+  return text.split(PH_SPLIT).map((part, i) => (i % 2 === 0 ? part.split(needle).join(rep) : part)).join("");
+}
+
+// Gemini Nano sometimes labels brands ("E-ZPass", "Vietcombank") as addresses and common nouns as names.
+// Keep only entities that look like what they claim to be.
+// Unicode-aware word edges (\b fails on "đường"); no lookbehind, which old Safari can't parse.
+const STREET = /(?:^|[^\p{L}])(street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|apt|suite|floor|calle|avenida|rue|straße|strasse|weg|platz|đường|phố|ngõ|ngách)(?![\p{L}])|丁目|番地/iu;
+function plausible(e: { text: string; kind: string }): boolean {
+  if (e.kind === "ADDRESS") return /\d/.test(e.text) || STREET.test(e.text);
+  // PERSON: every word capitalised (Linh Tran, Anna Lee); rejects "mamá", "Ngân hàng", "PHONE_1"
+  const words = e.text.split(/\s+/).filter(Boolean);
+  return words.length <= 5 && words.every((w) => /^\p{Lu}[\p{Ll}'’.-]*$/u.test(w) || /^\p{Lu}\.?$/u.test(w));
 }

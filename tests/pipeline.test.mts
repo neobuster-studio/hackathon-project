@@ -44,3 +44,22 @@ assert.ok(out.text.includes("[PHONE_1]"));
 assert.ok(!out.redactions.some((r) => r.original === "Jane Doe"));
 assert.equal(new Set(out.redactions.map((r) => r.placeholder)).size, out.redactions.length, "duplicate placeholder");
 console.log("All pipeline checks passed.");
+
+// 4. Model entities never edit inside an existing placeholder, and implausible entities are dropped
+{
+  const r = applyEntities("Please call [PHONE_1] to confirm. Your E-ZPass from Vietcombank. Hola mamá, Ngân hàng. Hi Linh Tran at 12 Nguyen Trai Street.", [
+    { text: "PHONE_1", type: "ADDRESS" },
+    { text: "E-ZPass", type: "ADDRESS" },
+    { text: "Vietcombank", type: "ADDRESS" },
+    { text: "mamá", type: "PERSON" },
+    { text: "Ngân hàng", type: "PERSON" },
+    { text: "Linh Tran", type: "PERSON" },
+    { text: "12 Nguyen Trai Street", type: "ADDRESS" },
+  ], [{ kind: "PHONE", original: "+84 912 345 678", placeholder: "[PHONE_1]" }]);
+  assert.ok(!r.text.includes("[["), "nested placeholder: " + r.text);
+  assert.ok(r.text.includes("[PHONE_1]"), "existing placeholder damaged: " + r.text);
+  for (const keep of ["E-ZPass", "Vietcombank", "mamá", "Ngân hàng"]) assert.ok(r.text.includes(keep), `wrongly hidden "${keep}": ${r.text}`);
+  for (const hide of ["Linh Tran", "12 Nguyen Trai Street"]) assert.ok(!r.text.includes(hide), `not hidden "${hide}": ${r.text}`);
+  console.log("applyEntities guard:", r.text);
+}
+console.log("All pipeline guard checks passed.");

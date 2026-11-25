@@ -16,7 +16,8 @@ export interface RedactResult {
 const RULES: { kind: string; re: RegExp }[] = [
   { kind: "EMAIL", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
   // URLs with query params (often tokens/session ids) — keep the domain, hide the query
-  { kind: "URL_QUERY", re: /(?<=https?:\/\/[^\s?#]+)\?[^\s#]+/g },
+  // (capture groups, not lookbehind: lookbehind is a SyntaxError on Safari < 16.4 and blanks the whole page)
+  { kind: "URL_QUERY", re: /(https?:\/\/[^\s?#]+)(\?[^\s#]+)/g },
   { kind: "IBAN", re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g },
   // Card numbers: 4 groups of 4 digits (space/dash separated) or 15–16 consecutive digits
   { kind: "CARD", re: /\b(?:\d{4}[ -]){3}\d{4}\b|\b\d{15,16}\b/g },
@@ -48,6 +49,11 @@ export function redact(input: string): RedactResult {
       }
       const n = (counters[k] = (counters[k] ?? 0) + 1);
       const placeholder = `[${k}_${n}]`;
+      if (kind === "URL_QUERY") {
+        const query = args[1] as string;
+        redactions.push({ kind, original: query, placeholder });
+        return group1 + placeholder;
+      }
       if (kind === "OTP" && group1) {
         redactions.push({ kind, original: group1, placeholder });
         return match.replace(group1, placeholder);

@@ -32,4 +32,21 @@ check("IBAN DE89 3704 0044 0532 0130 00 please transfer today", ["3704 0044", " 
   assert.equal(kinds.filter((k) => k === "PHONE").length, 2, "2 phone numbers: " + r.text);
   console.log("OK:", r.text);
 }
+// URL query is hidden, domain kept
+{
+  const r = redact("Verify at https://secure-bank.example/login?session=abc123&uid=42 today");
+  assert.ok(r.text.includes("https://secure-bank.example/login[URL_QUERY_1]"), "URL query: " + r.text);
+  assert.ok(!r.text.includes("abc123"), "URL token leaked: " + r.text);
+  assert.equal(r.redactions.find((x) => x.kind === "URL_QUERY")?.original, "?session=abc123&uid=42");
+}
+// No regex lookbehind anywhere in src/ (Safari < 16.4 can't parse it, and the whole page goes blank)
+{
+  const fs = await import("node:fs");
+  const dir = new URL("../src/", import.meta.url);
+  const files = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith(".ts"));
+  for (const f of files) {
+    const src = fs.readFileSync(new URL(String(f).replaceAll("\\", "/"), dir), "utf8");
+    assert.ok(!src.includes("(?<=") && !src.includes("(?<!"), "lookbehind found in src/" + f);
+  }
+}
 console.log("All redaction checks passed.");
