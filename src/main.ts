@@ -1,9 +1,9 @@
 // Second Look — main screen. One question: "Is this message safe?"
 import "./styles/app.css";
 import { InferenceMode, anyModel, deviceModelStatus } from "./firebase";
-import { analyzeLocally, analyzeInCloud, warmUpDevice, type LocalResult } from "./analyze";
+import { analyzeLocally, analyzeInCloud, warmUpDevice, type LocalResult, type Step } from "./analyze";
 import type { Triage } from "./pipeline";
-import { PRODUCT, SAMPLES, ADVICE, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
+import { PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
 import { loadSettings, settings, applyThresholds } from "./cloud";
 const historyApi = () => import("./history");
@@ -194,7 +194,7 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
   t = { ...t, verdict };
   card.dataset.verdict = verdict;
   word.textContent = VERDICT_WORD[verdict];
-  advice.textContent = ADVICE[verdict];
+  advice.textContent = (verdict === "scam" && SCAM_ADVICE[t.kind]) || ADVICE[verdict];
   const h = document.createElement("h3");
   h.textContent = t.red_flags.length ? "Why" : "What we checked";
   const ul = document.createElement("ul");
@@ -254,11 +254,13 @@ function renderBorder(r: LocalResult) {
   askBtn.disabled = false;
 }
 
+// Loading state: name the step and count the seconds, so a slow first run reads as progress, not a hang.
+let loadingTimer = 0;
+let loadingStep: Step | "rules" = "rules";
 function renderLoading() {
   const card = $("verdict");
   delete card.dataset.verdict;
   $("v-h").textContent = "Checking on this device…";
-  $("v-advice").textContent = "Hiding personal details first.";
   const body = $("v-body");
   body.replaceChildren();
   const a = document.createElement("span");
@@ -266,7 +268,19 @@ function renderLoading() {
   const b = document.createElement("span");
   b.className = "skeleton short";
   body.append(a, b);
+  const t0 = performance.now();
+  loadingStep = "rules";
+  const tick = () => {
+    const s = Math.floor((performance.now() - t0) / 1000);
+    const step = loadingStep === "rules" ? "Hiding personal details first…" : STEP_TEXT[loadingStep];
+    const slow = loadingStep === "start" && s >= 4 ? ` ${COLD_START_HINT}` : "";
+    $("v-advice").textContent = `${step} ${s} s.${slow}`;
+  };
+  tick();
+  clearInterval(loadingTimer);
+  loadingTimer = window.setInterval(tick, 500);
 }
+function stopLoading() { clearInterval(loadingTimer); }
 
 // ---------- actions ----------
 checkBtn.addEventListener("click", async () => {
@@ -287,7 +301,8 @@ checkBtn.addEventListener("click", async () => {
   $("cloud-card").hidden = true;
   renderLoading();
   try {
-    current = await analyzeLocally(text);
+    current = await analyzeLocally(text, (s) => { loadingStep = s; });
+    stopLoading();
     renderVerdict(current.triage, current);
     renderBorder(current);
     if (current.triage) {
@@ -296,6 +311,7 @@ checkBtn.addEventListener("click", async () => {
     }
     if (current.notes.length) console.info("[Second Look]", current.notes.join(" | "));
   } catch (e) {
+    stopLoading();
     $("v-h").textContent = "Couldn't check this message";
     $("v-advice").textContent = "Something went wrong on this device. Try again.";
     console.error(e);

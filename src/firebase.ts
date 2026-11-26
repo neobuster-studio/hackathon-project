@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
-import { ENTITY_SCHEMA } from "./pipeline";
+import { ENTITY_SCHEMA, KINDS } from "./pipeline";
 
 const env = import.meta.env;
 
@@ -34,10 +34,11 @@ export const TRIAGE_SCHEMA = {
   properties: {
     verdict: { type: "string", enum: ["safe", "suspicious", "scam"] },
     confidence: { type: "number" },
+    kind: { type: "string", enum: [...KINDS] },
     red_flags: { type: "array", items: { type: "string" } },
     summary: { type: "string" },
   },
-  required: ["verdict", "confidence", "red_flags", "summary"],
+  required: ["verdict", "confidence", "kind", "red_flags", "summary"],
 };
 
 type Mode = (typeof InferenceMode)[keyof typeof InferenceMode];

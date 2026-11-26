@@ -134,7 +134,8 @@ textarea::placeholder { color: #6b6b6b; }
 .verdict[data-verdict="scam"] .light i:nth-child(1) { background: var(--scam-mark); }
 .verdict[data-verdict="suspicious"] .light i:nth-child(2) { background: var(--warn-mark); }
 .verdict[data-verdict="safe"] .light i:nth-child(3) { background: var(--safe-mark); }
-.verdict-word { font-size: var(--fs-kpi); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+/* .card .verdict-word, not .verdict-word: ".card h2" (0,1,1) used to win and pin the verdict at 20px */
+.card .verdict-word { font-size: var(--fs-kpi); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
 .verdict-advice { margin: 8px 0 0; font-weight: 500; }
 .verdict-body { padding: var(--pad); }
 .verdict-body h3 { font-size: var(--fs-body); font-weight: 600; margin: 0 0 8px; }
@@ -189,7 +190,10 @@ mark.h.money { background: var(--fam-money-bg); color: var(--fam-money-ink); }
 
 /* ---------- modes ---------- */
 body[data-mode="simple"] .detailed-only { display: none !important; }
-body[data-mode="simple"] { --fs-body: 18px; --fs-small: 16px; --fs-kpi: 34px; }
+/* Simple mode is for older eyes: the answer and what to do must be clearly larger, not 2px larger. */
+body[data-mode="simple"] { --fs-body: 20px; --fs-small: 17px; --fs-kpi: 40px; }
+body[data-mode="simple"] .verdict-advice { font-size: 22px; font-weight: 600; line-height: 1.4; }
+body[data-mode="simple"] .reasons li { margin: 8px 0; }
 body[data-mode="detailed"] .simple-only { display: none !important; }
 
 /* ---------- narrow: tablet / extension / phone ---------- */

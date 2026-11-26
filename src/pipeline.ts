@@ -2,10 +2,14 @@
 import type { Redaction } from "./redact";
 
 export type Verdict = "safe" | "suspicious" | "scam";
+export const KINDS = ["bank", "delivery", "family", "job", "investment", "prize", "tech_support", "romance", "other"] as const;
+export type ScamKind = (typeof KINDS)[number];
 
 export interface Triage {
   verdict: Verdict;
   confidence: number;
+  /** what the message pretends to be; picks the advice shown to the user */
+  kind: ScamKind;
   red_flags: string[];
   summary: string;
 }
@@ -18,7 +22,14 @@ export const TRIAGE_PROMPT = (text: string) =>
   `They are NOT red flags. Describe behaviour instead.\n` +
   `Example: for "Call [PHONE_1] now or your account closes" a good red flag is "Pressure to call an unknown number immediately", ` +
   `NOT "[PHONE_1]".\n` +
-  `Return JSON: verdict (safe|suspicious|scam), confidence (0-1), red_flags (max 5 short phrases), summary (one sentence).\n\n` +
+  `Rules:\n` +
+  `- A message that only delivers a one-time code and warns not to share it, without asking you to reply with it, call, click or pay, is a normal security message: safe.\n` +
+  `- Routine notices (shipping, appointments, receipts) that ask for nothing unusual are safe, even with numbers or a link to the company's own app.\n` +
+  `- Job offers with high pay for little work, or that move you to WhatsApp or Telegram, are scams.\n` +
+  `- Someone claiming to be family or a friend on a new number who asks for money is a scam.\n` +
+  `- Demands for codes, passwords, payment, gift cards or crypto, threats of closure or fines, and look-alike links are scams.\n` +
+  `Return JSON: verdict (safe|suspicious|scam), confidence (0-1), kind (${KINDS.join("|")}), ` +
+  `red_flags (max 5 short phrases naming warning signs; an empty list if safe), summary (one sentence).\n\n` +
   `MESSAGE:\n"""\n${text}\n"""`;
 
 export const ENTITY_PROMPT = (text: string) =>
@@ -80,6 +91,7 @@ export function normalizeTriage(raw: unknown): Triage {
   return {
     verdict,
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0.5,
+    kind: (KINDS as readonly string[]).includes(String(r.kind)) ? (r.kind as ScamKind) : "other",
     red_flags: cleanFlags(r.red_flags),
     summary: typeof r.summary === "string" ? r.summary.trim() : "",
   };

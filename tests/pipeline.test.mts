@@ -63,3 +63,8 @@ console.log("All pipeline checks passed.");
   console.log("applyEntities guard:", r.text);
 }
 console.log("All pipeline guard checks passed.");
+
+// 5. Scam kind: unknown values fall back to "other", known ones pass through
+assert.equal(normalizeTriage({ verdict: "scam", confidence: 0.9, kind: "weird", red_flags: [], summary: "" }).kind, "other");
+assert.equal(normalizeTriage({ verdict: "scam", confidence: 0.9, kind: "job", red_flags: [], summary: "" }).kind, "job");
+console.log("All scam-kind checks passed.");

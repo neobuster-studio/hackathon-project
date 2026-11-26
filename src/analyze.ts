@@ -48,7 +48,11 @@ export function warmUpDevice(): Promise<void> {
   return warming ?? Promise.resolve();
 }
 
-export async function analyzeLocally(input: string): Promise<LocalResult> {
+export type Step = "start" | "hide" | "judge";
+
+/** `ms` in the result is the whole wait the user saw (model start + hiding + verdict), not just the verdict call. */
+export async function analyzeLocally(input: string, onStep: (s: Step) => void = () => {}): Promise<LocalResult> {
+  const t0 = performance.now();
   const notes: string[] = [];
   const r1 = redact(input);
   const deviceStatus = await withTimeout(deviceModelStatus(), 5_000, "Device check").catch(() => "unavailable" as const);
@@ -57,6 +61,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
 
   let models: Awaited<ReturnType<typeof getDeviceModels>> | null = null;
   if (deviceStatus === "available") {
+    onStep("start");
     try {
       await withTimeout(warmUpDevice(), 60_000, "On-device warm-up").catch(() => undefined);
       models = await getDeviceModels();
@@ -67,6 +72,7 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
 
   if (models) {
     // Layer 2: Nano finds person names / addresses. Input is text ALREADY redacted by regex.
+    onStep("hide");
     try {
       const res = await withTimeout(models.entity.generateContent(ENTITY_PROMPT(text)), 30_000, "Name/address detection");
       const parsed = JSON.parse(res.response.text()) as { entities?: unknown };
@@ -77,8 +83,8 @@ export async function analyzeLocally(input: string): Promise<LocalResult> {
     }
 
     // Quick verdict on device
+    onStep("judge");
     try {
-      const t0 = performance.now();
       const res = await withTimeout(models.triage.generateContent(TRIAGE_PROMPT(text)), 30_000, "On-device check");
       const triage = normalizeTriage(JSON.parse(res.response.text()));
       return {

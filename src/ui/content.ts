@@ -36,7 +36,27 @@ export const ADVICE = {
   safe: "No common scam signs found. Still, never share a one-time code with anyone.",
 } as const;
 
-export const VERDICT_WORD = { scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
+// Advice for a likely scam, matched to what the message pretends to be ("kind" from the model).
+export const SCAM_ADVICE: Record<string, string> = {
+  bank: "Don't reply, call or click. Call your bank on the number printed on your card.",
+  delivery: "Don't pay or click. Track the parcel in the courier's own app or website.",
+  family: "Don't send money. Call them on the number you already have, or ask something only they would know.",
+  job: "Don't pay any fee or move the chat to WhatsApp or Telegram. Real jobs don't pay this much for so little.",
+  investment: "Don't send money or crypto. Guaranteed high returns are a classic scam sign.",
+  prize: "Don't pay a fee to claim a prize you never entered.",
+  tech_support: "Don't install anything or give anyone remote access. Close the page.",
+  romance: "Never send money to someone you have only met online.",
+};
+
+// Progress while checking on the device (the first check after opening Chrome loads the model).
+export const STEP_TEXT = {
+  start: "Starting the on-device AI…",
+  hide: "Hiding names and addresses…",
+  judge: "Reading the message for scam signs…",
+} as const;
+export const COLD_START_HINT = "The first check after opening Chrome can take up to 30 seconds while the model loads.";
+
+export const VERDICT_WORD ={ scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
 
 // Redacted data category → colour family
 export const FAMILY: Record<string, "contact" | "identity" | "money"> = {
