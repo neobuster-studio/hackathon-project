@@ -246,3 +246,25 @@ body[data-mode="detailed"] .simple-only { display: none !important; }
 .receipt li.cloud .where { background: var(--fam-contact-bg); color: var(--fam-contact-ink); }
 .receipt .num { color: var(--muted); white-space: nowrap; }
 @media (max-width: 640px) { .receipt li { grid-template-columns: 1fr; gap: 2px; } .receipt .where { justify-self: start; } }
+
+/* ---------- ask someone you trust ---------- */
+.ask-box { padding: 0 var(--pad) var(--pad); display: grid; gap: 8px; }
+.ask-box .btn { justify-self: start; }
+.ask-box .hint { margin: 0; }
+.ask-box .hint[data-tone="scam"] { color: var(--scam-ink); font-weight: 600; font-size: var(--fs-body); }
+.ask-box .hint[data-tone="fine"] { color: var(--safe-ink); font-weight: 600; font-size: var(--fs-body); }
+.ask-box .hint[data-tone="call"] { color: var(--warn-ink); font-weight: 600; font-size: var(--fs-body); }
+.ask-link { display: flex; gap: 8px; align-items: center; }
+.ask-link input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-small); padding: 6px 10px; border: 1px solid var(--control); border-radius: var(--radius-chip); background: var(--raised); color: var(--muted); }
+.ask-page { max-width: 760px; margin: 0 auto; display: grid; gap: var(--gap); }
+.ask-page .card { padding: var(--pad); }
+.ask-text { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); border-radius: var(--radius-inner); padding: 16px; margin: 12px 0; }
+.answer-list { display: grid; gap: 10px; margin: 12px 0 20px; }
+.answer { text-align: left; font: inherit; font-size: var(--fs-body); font-weight: 600; min-height: 56px; padding: 12px 16px; border-radius: var(--radius-inner); border: 1.5px solid var(--control); background: var(--surface); cursor: pointer; color: var(--text); }
+.answer:hover { border-color: var(--text); }
+.answer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.answer[aria-checked="true"].scam { background: var(--scam-bg); border-color: var(--scam-mark); color: var(--scam-ink); }
+.answer[aria-checked="true"].fine { background: var(--safe-bg); border-color: var(--safe-mark); color: var(--safe-ink); }
+.answer[aria-checked="true"].call { background: var(--warn-bg); border-color: var(--warn-mark); color: var(--warn-ink); }
+.ask-page textarea { min-height: 72px; margin-bottom: 16px; }
+.ask-done { font-size: var(--fs-section); font-weight: 600; margin: 0; }

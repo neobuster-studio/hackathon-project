@@ -58,7 +58,7 @@ export const STEP_TEXT = {
 } as const;
 export const COLD_START_HINT = "The first check after opening the page can take up to 30 seconds while the on-device model loads.";
 
-export const VERDICT_WORD ={ scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
+export const VERDICT_WORD = { scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
 
 // Redacted data category → colour family
 export const FAMILY: Record<string, "contact" | "identity" | "money"> = {
@@ -67,3 +67,10 @@ export const FAMILY: Record<string, "contact" | "identity" | "money"> = {
   CARD: "money", IBAN: "money", ACCOUNT: "money", NUMBER: "money", OTP: "money", URL_QUERY: "money",
 };
 export const FAMILY_LABEL = { contact: "Phone numbers and emails", identity: "Names and addresses", money: "Accounts, cards and codes" };
+
+// "Ask someone you trust": the three answers a relative can give, as shown to both sides.
+export const ANSWERS = {
+  scam: { label: "It's a scam. Don't reply, click or pay.", short: "says it's a scam" },
+  fine: { label: "It looks fine to me.", short: "says it looks fine" },
+  call: { label: "Call me before you do anything.", short: "wants you to call them first" },
+} as const;

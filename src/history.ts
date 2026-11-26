@@ -7,11 +7,11 @@ import {
 import type { Verdict } from "./pipeline";
 
 // ---------- Auth + Firestore history ----------
-const auth = getAuth(app);
-const db = getFirestore(app);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
 let userP: Promise<User> | null = null;
 
-function user(): Promise<User> {
+export function user(): Promise<User> {
   if (!userP) {
     userP = signInAnonymously(auth).then((c) => c.user).catch((e) => { userP = null; throw e; });
   }

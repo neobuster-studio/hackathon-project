@@ -15,6 +15,31 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if false;
     }
+    // "Ask someone you trust": only the hidden version, readable by anyone holding the unguessable id,
+    // answerable once, for 7 days. No listing: ids are never enumerable.
+    match /asks/{askId} {
+      allow get: if request.auth != null && resource.data.expiresAt > request.time;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['owner', 'redacted', 'verdict', 'flags', 'createdAt', 'expiresAt', 'answer', 'note'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.redacted is string && request.resource.data.redacted.size() <= 4000
+        && request.resource.data.verdict in ['safe', 'suspicious', 'scam']
+        && request.resource.data.flags is list && request.resource.data.flags.size() <= 5
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd')
+        && request.resource.data.answer == null
+        && request.resource.data.note == '';
+      allow update: if request.auth != null
+        && resource.data.answer == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'note', 'answeredAt'])
+        && request.resource.data.answer in ['scam', 'fine', 'call']
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.answeredAt == request.time;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

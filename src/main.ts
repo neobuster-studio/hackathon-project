@@ -4,10 +4,11 @@ import { InferenceMode, anyModel, deviceModelStatus } from "./firebase";
 import { analyzeLocally, analyzeInCloud, warmUpDevice, warmUpOcr, readScreenshot, LeakBlocked, type LocalResult, type Step } from "./analyze";
 import { restorePlaceholders } from "./pipeline";
 import type { Triage } from "./pipeline";
-import { PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
+import { ANSWERS, PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
 import { loadSettings, settings, applyThresholds } from "./cloud";
 const historyApi = () => import("./history");
+const askApi = () => import("./ask");
 
 type Fam = "contact" | "identity" | "money";
 const app = document.getElementById("app")!;
@@ -80,6 +81,11 @@ app.innerHTML = `
             <li>Someone claiming to be family with a new number</li>
           </ul>
           <p class="privacy-promise">Your message is never stored, and the cloud only ever sees the hidden version.</p>
+        </div>
+        <div class="ask-box" id="ask-box" hidden>
+          <button class="btn btn-secondary" id="ask-family" type="button">Ask someone you trust</button>
+          <p class="hint" id="ask-status">Send a family member or friend a link to the hidden version. They can answer in one tap.</p>
+          <div class="ask-link" id="ask-link" hidden><input id="ask-url" readonly aria-label="Link to share" /><button class="linkish" id="ask-copy" type="button">Copy link</button></div>
         </div>
       </section>
 
@@ -437,6 +443,7 @@ checkBtn.addEventListener("click", async () => {
     renderVerdict(current.triage, current);
     renderBorder(current);
     renderReceipt();
+    resetAsk();
     if (current.triage) {
       const t = current.triage;
       void remember({ verdict: applyThresholds(t.verdict, t.confidence), confidence: t.confidence, flags: t.red_flags, source: t.source });
@@ -504,6 +511,72 @@ askBtn.addEventListener("click", async () => {
     askBtn.disabled = false;
   }
 });
+
+// ---------- ask someone you trust (Firestore; hidden version only; answer comes back live) ----------
+let stopWatch: (() => void) | null = null;
+function askStatus(text: string, tone = "") {
+  const el = $("ask-status");
+  el.textContent = text;
+  el.dataset.tone = tone;
+}
+function resetAsk() {
+  stopWatch?.();
+  stopWatch = null;
+  $("ask-box").hidden = false;
+  $<HTMLButtonElement>("ask-family").disabled = false;
+  $("ask-family").hidden = false;
+  $("ask-link").hidden = true;
+  askStatus("Send a family member or friend a link to the hidden version. They can answer in one tap.");
+}
+async function follow(id: string) {
+  const api = await askApi();
+  const url = api.askLink(id);
+  $<HTMLInputElement>("ask-url").value = url;
+  $("ask-link").hidden = false;
+  stopWatch?.();
+  stopWatch = api.watchAsk(id, (a) => {
+    if (!a || a.expired) { askStatus("This question has expired."); return; }
+    if (a.answer) {
+      askStatus(`Your contact ${ANSWERS[a.answer].short}.${a.note ? ` “${a.note}”` : ""}`, a.answer);
+    } else {
+      askStatus("Link ready. Waiting for their answer… It will appear here.");
+    }
+  });
+  return url;
+}
+$("ask-family").addEventListener("click", async () => {
+  if (!current) return;
+  const btn = $<HTMLButtonElement>("ask-family");
+  btn.disabled = true;
+  askStatus("Creating a private link…");
+  try {
+    const t = current.triage;
+    const id = await (await askApi()).createAsk({
+      redacted: current.redacted,
+      verdict: t ? applyThresholds(t.verdict, t.confidence) : "suspicious",
+      flags: t?.red_flags ?? [],
+    });
+    try { localStorage.setItem("sl-last-ask", id); } catch { /* ignore */ }
+    const url = await follow(id);
+    if (navigator.share) {
+      await navigator.share({ title: "Can you check this message for me?", text: "I got this message. Is it a scam? Personal details are hidden.", url }).catch(() => undefined);
+    }
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false;
+    askStatus("Couldn't create the link. Check your connection and try again.");
+  }
+});
+$("ask-copy").addEventListener("click", async () => {
+  const input = $<HTMLInputElement>("ask-url");
+  try { await navigator.clipboard.writeText(input.value); $("ask-copy").textContent = "Copied"; }
+  catch { input.select(); }
+});
+// Resume the last question after a reload, so an answer that arrives later is not missed.
+try {
+  const last = localStorage.getItem("sl-last-ask");
+  if (last) { $("ask-box").hidden = false; $<HTMLButtonElement>("ask-family").hidden = true; void follow(last); }
+} catch { /* ignore */ }
 
 // ---------- history (Auth anonymous + Firestore; hidden version only) ----------
 const keep = $<HTMLInputElement>("keep-history");
