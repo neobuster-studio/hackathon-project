@@ -39,6 +39,7 @@ export const ADVICE = {
 // Advice for a likely scam, matched to what the message pretends to be ("kind" from the model).
 export const SCAM_ADVICE: Record<string, string> = {
   bank: "Don't reply, call or click. Call your bank on the number printed on your card.",
+  bill: "Don't pay from a link in a message. Open the official website or app yourself to check what you owe.",
   delivery: "Don't pay or click. Track the parcel in the courier's own app or website.",
   family: "Don't send money. Call them on the number you already have, or ask something only they would know.",
   job: "Don't pay any fee or move the chat to WhatsApp or Telegram. Real jobs don't pay this much for so little.",
@@ -54,7 +55,7 @@ export const STEP_TEXT = {
   hide: "Hiding names and addresses…",
   judge: "Reading the message for scam signs…",
 } as const;
-export const COLD_START_HINT = "The first check after opening Chrome can take up to 30 seconds while the model loads.";
+export const COLD_START_HINT = "The first check after opening the page can take up to 30 seconds while the on-device model loads.";
 
 export const VERDICT_WORD ={ scam: "Likely a scam", suspicious: "Be careful", safe: "Looks safe" } as const;
 

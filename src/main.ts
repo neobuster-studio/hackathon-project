@@ -156,7 +156,10 @@ $("device-enable").addEventListener("click", async () => {
   } catch { /* status below explains */ }
   refreshDevice();
 });
-refreshDevice();
+// When the model is already installed, Chrome lets the page start it without a user gesture
+// (a gesture is only needed to download it), so load it now instead of on the first check.
+// warmUpDevice() checks availability itself and quietly does nothing otherwise.
+void refreshDevice().then(() => warmUpDevice());
 
 // ---------- rendering helpers ----------
 function famOf(kind: string): Fam { return FAMILY[kind] ?? "money"; }

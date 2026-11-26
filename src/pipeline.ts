@@ -2,7 +2,7 @@
 import type { Redaction } from "./redact";
 
 export type Verdict = "safe" | "suspicious" | "scam";
-export const KINDS = ["bank", "delivery", "family", "job", "investment", "prize", "tech_support", "romance", "other"] as const;
+export const KINDS = ["bank", "bill", "delivery", "family", "job", "investment", "prize", "tech_support", "romance", "other"] as const;
 export type ScamKind = (typeof KINDS)[number];
 
 export interface Triage {
@@ -141,7 +141,8 @@ function replaceOutside(text: string, needle: string, rep: string): string {
 // Unicode-aware word edges (\b fails on "đường"); no lookbehind, which old Safari can't parse.
 const STREET = /(?:^|[^\p{L}])(street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|way|apt|suite|floor|calle|avenida|rue|straße|strasse|weg|platz|đường|phố|ngõ|ngách)(?![\p{L}])|丁目|番地/iu;
 function plausible(e: { text: string; kind: string }): boolean {
-  if (e.kind === "ADDRESS") return /\d/.test(e.text) || STREET.test(e.text);
+  // ADDRESS: a street word, or a number together with a name ("12 Nguyen Trai"); a bare date like "11/28" is not one
+  if (e.kind === "ADDRESS") return STREET.test(e.text) || (/\d/.test(e.text) && /\p{L}{2,}/u.test(e.text));
   // PERSON: every word capitalised (Linh Tran, Anna Lee); rejects "mamá", "Ngân hàng", "PHONE_1"
   const words = e.text.split(/\s+/).filter(Boolean);
   return words.length <= 5 && words.every((w) => /^\p{Lu}[\p{Ll}'’.-]*$/u.test(w) || /^\p{Lu}\.?$/u.test(w));
