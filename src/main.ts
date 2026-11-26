@@ -1,7 +1,8 @@
 // Second Look — main screen. One question: "Is this message safe?"
 import "./styles/app.css";
 import { InferenceMode, anyModel, deviceModelStatus } from "./firebase";
-import { analyzeLocally, analyzeInCloud, warmUpDevice, type LocalResult, type Step } from "./analyze";
+import { analyzeLocally, analyzeInCloud, warmUpDevice, warmUpOcr, readScreenshot, LeakBlocked, type LocalResult, type Step } from "./analyze";
+import { restorePlaceholders } from "./pipeline";
 import type { Triage } from "./pipeline";
 import { PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
@@ -36,8 +37,27 @@ app.innerHTML = `
     <div class="grid">
       <section class="card span-7 input-card" aria-labelledby="in-h">
         <h2 id="in-h" class="visually-hidden">Message to check</h2>
-        <label class="field-label" for="msg">The message</label>
-        <textarea id="msg" placeholder="Paste the message here"></textarea>
+        <div class="input-tabs" role="tablist" aria-label="How to add the message">
+          <button type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="pane-text">Type or paste text</button>
+          <button type="button" role="tab" id="tab-shot" aria-selected="false" aria-controls="pane-shot">Screenshot</button>
+        </div>
+        <div id="pane-text" role="tabpanel" aria-labelledby="tab-text" class="pane">
+          <label class="field-label" for="msg">The message</label>
+          <textarea id="msg" placeholder="Paste or type the message here"></textarea>
+          <p class="hint" id="ocr-note" hidden></p>
+        </div>
+        <div id="pane-shot" role="tabpanel" aria-labelledby="tab-shot" class="pane" hidden>
+          <div class="dropzone" id="dropzone">
+            <img id="shot-preview" alt="Your screenshot" hidden />
+            <div id="shot-empty">
+              <p class="drop-title">Add a screenshot of the message</p>
+              <p class="hint">Choose a file, take a photo, paste it (Ctrl+V) or drag it here.</p>
+              <label class="btn btn-secondary file-btn">Choose screenshot<input type="file" id="shot-file" accept="image/png,image/jpeg,image/webp" /></label>
+            </div>
+            <button type="button" class="linkish" id="shot-remove" hidden>Remove screenshot</button>
+          </div>
+          <p class="hint" id="shot-hint">Read on this device by Gemini Nano. The image is never uploaded or stored.</p>
+        </div>
         <div class="samples"><span>Or try an example:</span></div>
         <div class="actions">
           <button class="btn btn-primary" id="check" type="button">${SHIELD}Check privately</button>
@@ -79,6 +99,10 @@ app.innerHTML = `
             <div class="legend detailed-only" id="legend"></div>
           </div>
           <button class="btn btn-secondary" id="ask-cloud" type="button" disabled>Ask the cloud for a deeper explanation ${ARROW}</button>
+        </div>
+        <div class="receipt detailed-only" id="receipt" hidden>
+          <h3>Privacy receipt</h3>
+          <ol id="receipt-list"></ol>
         </div>
       </section>
 
@@ -126,12 +150,59 @@ for (const s of SAMPLES) {
   b.type = "button";
   b.className = "chip-btn";
   b.textContent = s.label;
-  b.addEventListener("click", () => { msg.value = s.text; msg.focus(); warmUpDevice(); });
+  b.addEventListener("click", () => { setInput("text"); $("ocr-note").hidden = true; msg.value = s.text; msg.focus(); warmUpDevice(); });
   samplesEl.append(b);
 }
 
 // Warm up the model when the user starts typing / pasting (a user gesture allows model initialisation)
 msg.addEventListener("focus", () => { warmUpDevice(); }, { once: true });
+
+// ---------- input: text or screenshot ----------
+let inputMode: "text" | "shot" = "text";
+let shot: Blob | null = null;
+let shotUrl = "";
+function setInput(mode: "text" | "shot") {
+  inputMode = mode;
+  $("tab-text").setAttribute("aria-selected", String(mode === "text"));
+  $("tab-shot").setAttribute("aria-selected", String(mode === "shot"));
+  $("pane-text").hidden = mode !== "text";
+  $("pane-shot").hidden = mode !== "shot";
+}
+$("tab-text").addEventListener("click", () => setInput("text"));
+$("tab-shot").addEventListener("click", () => setInput("shot"));
+
+function setShot(file: Blob | null) {
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shot = file;
+  shotUrl = file ? URL.createObjectURL(file) : "";
+  const img = $<HTMLImageElement>("shot-preview");
+  img.hidden = !file;
+  if (file) img.src = shotUrl; else img.removeAttribute("src");
+  $("shot-empty").hidden = !!file;
+  $("shot-remove").hidden = !file;
+  $<HTMLInputElement>("shot-file").value = "";
+  if (file) { setInput("shot"); warmUpDevice(); warmUpOcr().catch(() => undefined); }
+}
+const isImage = (f: File | null | undefined): f is File => !!f && /^image\/(png|jpeg|webp)$/.test(f.type);
+$<HTMLInputElement>("shot-file").addEventListener("change", (e) => {
+  const f = (e.target as HTMLInputElement).files?.[0];
+  if (isImage(f)) setShot(f);
+});
+$("shot-remove").addEventListener("click", () => setShot(null));
+// Paste a screenshot anywhere on the page
+document.addEventListener("paste", (e) => {
+  const f = [...(e.clipboardData?.files ?? [])].find(isImage);
+  if (f) { e.preventDefault(); setShot(f); }
+});
+const dz = $("dropzone");
+dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+dz.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dz.classList.remove("over");
+  const f = [...(e.dataTransfer?.files ?? [])].find(isImage);
+  if (f) setShot(f);
+});
 
 // ---------- on-device status ----------
 async function refreshDevice() {
@@ -226,7 +297,7 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
     const p = document.createElement("p");
     p.className = "detailed-only";
     p.style.margin = "12px 0 0";
-    p.textContent = t.summary;
+    p.textContent = restorePlaceholders(t.summary, r.redactions);
     body.append(p);
   }
 }
@@ -259,7 +330,7 @@ function renderBorder(r: LocalResult) {
 
 // Loading state: name the step and count the seconds, so a slow first run reads as progress, not a hang.
 let loadingTimer = 0;
-let loadingStep: Step | "rules" = "rules";
+let loadingStep: Step | "rules" | "read" = "rules";
 function renderLoading() {
   const card = $("verdict");
   delete card.dataset.verdict;
@@ -285,8 +356,65 @@ function renderLoading() {
 }
 function stopLoading() { clearInterval(loadingTimer); }
 
+// ---------- privacy receipt: every step, where it ran, how long, what left the device ----------
+let cloudLine: { what: string; ms: number; bytes: number } | null = null;
+function renderReceipt(cloud?: { what: string; ms: number; bytes: number }) {
+  if (!current) return;
+  cloudLine = cloud ?? null;
+  const rows: { where: "device" | "cloud"; what: string; ms: number; bytes: number }[] = [];
+  if (shotMs) rows.push({ where: "device", what: "Gemini Nano read the screenshot (the image was never uploaded)", ms: shotMs, bytes: 0 });
+  for (const s of current.steps) rows.push({ where: "device", what: s.what, ms: s.ms, bytes: 0 });
+  if (cloudLine) rows.push({ where: "cloud", ...cloudLine });
+  const list = $("receipt-list");
+  list.replaceChildren();
+  for (const r of rows) {
+    const li = document.createElement("li");
+    li.className = r.where;
+    const where = Object.assign(document.createElement("span"), { className: "where", textContent: r.where === "device" ? "This device" : "Cloud" });
+    const what = Object.assign(document.createElement("span"), { textContent: r.what });
+    const nums = Object.assign(document.createElement("span"), {
+      className: "num",
+      textContent: `${(r.ms / 1000).toFixed(1)} s · ${r.bytes ? `${r.bytes.toLocaleString()} bytes sent, no personal details` : "0 bytes sent"}`,
+    });
+    li.append(where, what, nums);
+    list.append(li);
+  }
+  $("receipt").hidden = false;
+}
+
 // ---------- actions ----------
+let shotMs = 0; // screenshot read time, for the receipt; 0 when the message was typed
 checkBtn.addEventListener("click", async () => {
+  shotMs = 0;
+  if (inputMode === "shot") {
+    if (!shot) { $("check-hint").textContent = "Add a screenshot first, or switch to text."; return; }
+    checkBtn.disabled = true;
+    renderLoading();
+    loadingStep = "read";
+    let read = "";
+    const r0 = performance.now();
+    try {
+      read = await readScreenshot(shot);
+      shotMs = Math.round(performance.now() - r0);
+    } catch (e) {
+      console.info("[Second Look] screenshot", e);
+    }
+    stopLoading();
+    checkBtn.disabled = false;
+    if (!read) {
+      const noModel = (await deviceModelStatus()) !== "available";
+      $("v-h").textContent = noModel ? "Can't read screenshots here" : "Couldn't read this screenshot";
+      $("v-advice").textContent = noModel
+        ? "Reading a screenshot needs Chrome's on-device AI, so the image never has to leave this device. Type or paste the text instead. Nothing was sent."
+        : "Try a sharper screenshot of just the message, or type the text instead. Nothing was sent.";
+      return;
+    }
+    msg.value = read;
+    const note = $("ocr-note");
+    note.hidden = false;
+    note.textContent = "Read from your screenshot on this device. Check the text and fix anything misread.";
+    setInput("text");
+  }
   const text = msg.value.trim();
   if (!text) {
     $("check-hint").textContent = "Paste a message first, or pick an example.";
@@ -308,6 +436,7 @@ checkBtn.addEventListener("click", async () => {
     stopLoading();
     renderVerdict(current.triage, current);
     renderBorder(current);
+    renderReceipt();
     if (current.triage) {
       const t = current.triage;
       void remember({ verdict: applyThresholds(t.verdict, t.confidence), confidence: t.confidence, flags: t.red_flags, source: t.source });
@@ -332,7 +461,7 @@ askBtn.addEventListener("click", async () => {
   $("c-sub").textContent = `Sending only the hidden version (${current.redacted.length} characters)…`;
   body.replaceChildren();
   try {
-    const c0 = await analyzeInCloud(current.redacted, settings.cloud_model);
+    const c0 = await analyzeInCloud(current.redacted, current.redactions, settings.cloud_model);
     const c = { ...c0, verdict: applyThresholds(c0.verdict, c0.confidence) };
     void remember({ verdict: c.verdict, confidence: c.confidence, flags: c.red_flags, source: c.source });
     $("cross-note").textContent = `${current.redactions.length} details hidden · sent ${current.redacted.length} characters, no personal details`;
@@ -343,8 +472,16 @@ askBtn.addEventListener("click", async () => {
     pill.textContent = VERDICT_WORD[c.verdict];
     const p = document.createElement("p");
     p.style.margin = "12px 0 0";
-    p.textContent = c.summary;
+    // Placeholders in the answer are filled back in with the real details here, on this device only.
+    p.textContent = restorePlaceholders(c.summary, current.redactions);
     left.append(pill, p);
+    if (p.textContent !== c.summary) {
+      const restored = document.createElement("p");
+      restored.className = "hint";
+      restored.textContent = "The real names and numbers in this answer were put back on this device. The cloud only saw placeholders.";
+      left.append(restored);
+    }
+    renderReceipt({ what: "Gemini in the cloud explained the hidden version", ms: c.ms, bytes: c0.bytesSent });
     const right = document.createElement("div");
     const h = document.createElement("h3");
     h.textContent = "Warning signs";
@@ -358,7 +495,9 @@ askBtn.addEventListener("click", async () => {
     $("c-sub").textContent = "";
     const p = document.createElement("p");
     p.className = "error";
-    p.textContent = "Couldn't reach the cloud. Nothing was sent. Try again in a moment.";
+    p.textContent = e instanceof LeakBlocked
+      ? "Stopped before sending: a hidden detail was still in the text. Nothing was sent."
+      : "Couldn't reach the cloud. Nothing was sent. Try again in a moment.";
     body.append(p);
     console.error(e);
   } finally {

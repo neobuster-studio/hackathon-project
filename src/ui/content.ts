@@ -51,6 +51,7 @@ export const SCAM_ADVICE: Record<string, string> = {
 
 // Progress while checking on the device (the first check after opening Chrome loads the model).
 export const STEP_TEXT = {
+  read: "Reading the screenshot on this device…",
   start: "Starting the on-device AI…",
   hide: "Hiding names and addresses…",
   judge: "Reading the message for scam signs…",

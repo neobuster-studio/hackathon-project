@@ -61,6 +61,15 @@ export const deviceEntityModel = () => build(InferenceMode.ONLY_ON_DEVICE, ENTIT
 export const cloudTriageModel = (cloudModel?: string) => build(InferenceMode.ONLY_IN_CLOUD, TRIAGE_SCHEMA, cloudModel);
 export const anyModel = (mode: Mode) => build(mode, TRIAGE_SCHEMA);
 
+// Screenshot reading: ONLY_ON_DEVICE, never a cloud fallback. A screenshot can't be redacted before it is read,
+// so the image must never leave the device; only the text read from it goes through the privacy gate.
+export const OCR_SCHEMA = {
+  type: "object",
+  properties: { message: { type: "string" } },
+  required: ["message"],
+};
+export const deviceOcrModel = () => build(InferenceMode.ONLY_ON_DEVICE, OCR_SCHEMA);
+
 /** Is the on-device model ready? Check first so ONLY_ON_DEVICE doesn't block for minutes on a model download. */
 export async function deviceModelStatus(): Promise<"available" | "downloadable" | "downloading" | "unavailable"> {
   const LM = (globalThis as unknown as { LanguageModel?: { availability: () => Promise<string> } }).LanguageModel;

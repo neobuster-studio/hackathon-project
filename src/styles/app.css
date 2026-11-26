@@ -188,6 +188,29 @@ mark.h.money { background: var(--fam-money-bg); color: var(--fam-money-ink); }
 .history-meta { font-size: var(--fs-small); color: var(--muted); }
 @media (max-width: 640px) { .history li { grid-template-columns: 1fr; } }
 
+/* ---------- input: text or screenshot ---------- */
+.input-tabs { display: flex; gap: 4px; background: var(--ground); border-radius: 999px; padding: 3px; margin-bottom: 16px; align-self: flex-start; }
+.input-tabs button {
+  border: 0; background: none; font: inherit; font-size: var(--fs-small); font-weight: 600; color: var(--muted);
+  min-height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+}
+.input-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.input-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pane { display: flex; flex-direction: column; flex: 1; }
+.pane[hidden] { display: none; }
+.dropzone {
+  flex: 1; min-height: 180px; border: 1.5px dashed var(--control); border-radius: var(--radius-inner);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center;
+  background: var(--raised);
+}
+.dropzone.over { border-color: var(--accent); background: #e7f1fc; }
+.dropzone .drop-title { font-weight: 600; margin: 0 0 4px; }
+.dropzone .hint { margin: 0 0 14px; }
+.dropzone img { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--border); object-fit: contain; }
+.file-btn { position: relative; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#shot-hint, #ocr-note { margin: 8px 0 0; }
+
 /* ---------- modes ---------- */
 body[data-mode="simple"] .detailed-only { display: none !important; }
 /* Simple mode is for older eyes: the answer and what to do must be clearly larger, not 2px larger. */
@@ -213,3 +236,13 @@ body[data-mode="detailed"] .simple-only { display: none !important; }
   .crossing .btn { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+/* ---------- privacy receipt ---------- */
+.receipt { border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 16px; }
+.receipt h3 { font-size: var(--fs-body); font-weight: 600; margin: 0 0 8px; }
+.receipt ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.receipt li { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: baseline; font-size: var(--fs-small); }
+.receipt .where { font-weight: 600; border-radius: var(--radius-chip); padding: 1px 8px; text-align: center; background: var(--fam-identity-bg); color: var(--fam-identity-ink); }
+.receipt li.cloud .where { background: var(--fam-contact-bg); color: var(--fam-contact-ink); }
+.receipt .num { color: var(--muted); white-space: nowrap; }
+@media (max-width: 640px) { .receipt li { grid-template-columns: 1fr; gap: 2px; } .receipt .where { justify-self: start; } }

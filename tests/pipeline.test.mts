@@ -69,3 +69,16 @@ console.log("All pipeline guard checks passed.");
 assert.equal(normalizeTriage({ verdict: "scam", confidence: 0.9, kind: "weird", red_flags: [], summary: "" }).kind, "other");
 assert.equal(normalizeTriage({ verdict: "scam", confidence: 0.9, kind: "job", red_flags: [], summary: "" }).kind, "job");
 console.log("All scam-kind checks passed.");
+
+// 6. Leak blocker and local restore
+{
+  const { findLeaks, restorePlaceholders } = await import("../src/pipeline.ts");
+  const reds = [
+    { kind: "PHONE", original: "+84 912 345 678", placeholder: "[PHONE_1]" },
+    { kind: "PERSON", original: "Linh Tran", placeholder: "[PERSON_1]" },
+  ];
+  assert.deepEqual(findLeaks("Hi [PERSON_1], call [PHONE_1]", reds), []);
+  assert.deepEqual(findLeaks("Hi linh tran, call [PHONE_1]", reds), ["Linh Tran"]);
+  assert.equal(restorePlaceholders("[PERSON_1] should not call [PHONE_1] or [EMAIL_9].", reds), "Linh Tran should not call +84 912 345 678 or [EMAIL_9].");
+  console.log("All leak/restore checks passed.");
+}

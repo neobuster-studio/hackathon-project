@@ -22,6 +22,7 @@ export const TRIAGE_PROMPT = (text: string) =>
   `They are NOT red flags. Describe behaviour instead.\n` +
   `Example: for "Call [PHONE_1] now or your account closes" a good red flag is "Pressure to call an unknown number immediately", ` +
   `NOT "[PHONE_1]".\n` +
+  `In the summary, refer to a hidden detail by its token when it helps the reader act, e.g. "Do not call [PHONE_1]".\n` +
   `Rules:\n` +
   `- A message that only delivers a one-time code and warns not to share it, without asking you to reply with it, call, click or pay, is a normal security message: safe.\n` +
   `- Routine notices (shipping, appointments, receipts) that ask for nothing unusual are safe, even with numbers or a link to the company's own app.\n` +
@@ -146,4 +147,19 @@ function plausible(e: { text: string; kind: string }): boolean {
   // PERSON: every word capitalised (Linh Tran, Anna Lee); rejects "mamá", "Ngân hàng", "PHONE_1"
   const words = e.text.split(/\s+/).filter(Boolean);
   return words.length <= 5 && words.every((w) => /^\p{Lu}[\p{Ll}'’.-]*$/u.test(w) || /^\p{Lu}\.?$/u.test(w));
+}
+
+/**
+ * Leak blocker, run right before anything is sent: every hidden original (≥ 3 chars) must be gone from the outgoing text.
+ * Returns the originals that are still present; the caller refuses to send if the list is not empty.
+ */
+export function findLeaks(outgoing: string, redactions: Redaction[]): string[] {
+  const low = outgoing.toLowerCase();
+  return [...new Set(redactions.map((r) => r.original.trim()).filter((o) => o.length >= 3 && low.includes(o.toLowerCase())))];
+}
+
+/** Put the real details back into a cloud answer, on this device only. Unknown placeholders are left as they are. */
+export function restorePlaceholders(text: string, redactions: Redaction[]): string {
+  const map = new Map(redactions.map((r) => [r.placeholder, r.original]));
+  return text.replace(/\[[A-Z_]+_\d+\]/g, (ph) => map.get(ph) ?? ph);
 }
