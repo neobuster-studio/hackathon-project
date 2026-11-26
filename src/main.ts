@@ -362,6 +362,23 @@ function renderLoading() {
 }
 function stopLoading() { clearInterval(loadingTimer); }
 
+// ---------- Chrome extension: text handed over from the right-click menu ----------
+type ExtStorage = { get(k: string): Promise<Record<string, unknown>>; remove(k: string): Promise<void> };
+const extSession = (globalThis as unknown as { chrome?: { storage?: { session?: ExtStorage } } }).chrome?.storage?.session;
+if (extSession) {
+  extSession.get("pending").then(async (r) => {
+    const text = typeof r.pending === "string" ? r.pending : "";
+    if (!text) return;
+    await extSession.remove("pending");
+    setInput("text");
+    msg.value = text;
+    const note = $("ocr-note");
+    note.hidden = false;
+    note.textContent = "From the text you selected. Checking it on this device now.";
+    checkBtn.click();
+  }).catch(() => undefined);
+}
+
 // ---------- privacy receipt: every step, where it ran, how long, what left the device ----------
 let cloudLine: { what: string; ms: number; bytes: number } | null = null;
 function renderReceipt(cloud?: { what: string; ms: number; bytes: number }) {

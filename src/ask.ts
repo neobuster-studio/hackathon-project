@@ -46,7 +46,9 @@ export async function createAsk(x: { redacted: string; verdict: Verdict; flags: 
   return ref.id;
 }
 
-export const askLink = (id: string) => `${location.origin}/ask.html#${id}`;
+// The extension runs on a chrome-extension:// origin, which a relative can't open: links always point at the web app.
+const PUBLIC_ORIGIN = location.protocol.startsWith("http") ? location.origin : "https://hackathon-project-1672b.web.app";
+export const askLink = (id: string) => `${PUBLIC_ORIGIN}/ask.html#${id}`;
 
 /** Live updates for the asker. Returns an unsubscribe function. */
 export function watchAsk(id: string, cb: (a: Ask | null) => void): () => void {
