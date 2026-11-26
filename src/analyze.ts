@@ -1,5 +1,6 @@
 // Private flow: redact on device → judge on device → (only with consent) deeper analysis in the cloud.
 import { redact, type Redaction } from "./redact";
+import { t, devicePromptLang, cloudPromptLang } from "./i18n";
 import { applyEntities, normalizeTriage, findLeaks, TRIAGE_PROMPT, ENTITY_PROMPT, type Triage } from "./pipeline";
 import { deviceEntityModel, deviceTriageModel, cloudTriageModel, deviceOcrModel, deviceModelStatus } from "./firebase";
 
@@ -113,7 +114,7 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
     try { return await f(); } finally { steps.push({ what, ms: Math.round(performance.now() - s) }); }
   };
   const r1 = redact(input);
-  steps.push({ what: "Pattern rules hid numbers, emails, codes and link tokens", ms: Math.round(performance.now() - t0) });
+  steps.push({ what: t("Pattern rules hid numbers, emails, codes and link tokens"), ms: Math.round(performance.now() - t0) });
   const deviceStatus = await withTimeout(deviceModelStatus(), 5_000, "Device check").catch(() => "unavailable" as const);
   let { text, redactions } = r1;
   let privacyLayers: LocalResult["privacyLayers"] = "regex";
@@ -134,7 +135,7 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
     // Layer 2: Nano finds person names / addresses. Input is text ALREADY redacted by regex.
     onStep("hide");
     try {
-      const res = await timed("Gemini Nano hid names and addresses", () =>
+      const res = await timed(t("Gemini Nano hid names and addresses"), () =>
         withTimeout(m.entity.generateContent(ENTITY_PROMPT(text)), 30_000, "Name/address detection"));
       const parsed = JSON.parse(res.response.text()) as { entities?: unknown };
       ({ text, redactions } = applyEntities(text, parsed.entities, redactions));
@@ -146,8 +147,8 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
     // Quick verdict on device
     onStep("judge");
     try {
-      const res = await timed("Gemini Nano judged the message", () =>
-        withTimeout(m.triage.generateContent(TRIAGE_PROMPT(text)), 30_000, "On-device check"));
+      const res = await timed(t("Gemini Nano judged the message"), () =>
+        withTimeout(m.triage.generateContent(TRIAGE_PROMPT(text, devicePromptLang)), 30_000, "On-device check"));
       const triage = normalizeTriage(JSON.parse(res.response.text()));
       return {
         original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes, steps,
@@ -167,7 +168,7 @@ export class LeakBlocked extends Error {}
 
 /** Call only after the user has consented. Sends redacted text only, and refuses if any hidden detail is still in it. */
 export async function analyzeInCloud(redacted: string, redactions: Redaction[], cloudModel?: string) {
-  const prompt = TRIAGE_PROMPT(redacted);
+  const prompt = TRIAGE_PROMPT(redacted, cloudPromptLang);
   const leaks = findLeaks(prompt, redactions);
   if (leaks.length) throw new LeakBlocked(`${leaks.length} hidden detail(s) still present; nothing was sent`);
   const t0 = performance.now();

@@ -16,7 +16,7 @@ export interface Triage {
 
 const PLACEHOLDER = /\[[A-Z_]+_\d+\]/g;
 
-export const TRIAGE_PROMPT = (text: string) =>
+export const TRIAGE_PROMPT = (text: string, outLang = "English") =>
   `You are a scam-detection assistant. Analyze the MESSAGE.\n` +
   `Tokens in square brackets such as [PHONE_1] or [EMAIL_1] replace personal data that was hidden for privacy. ` +
   `They are NOT red flags. Describe behaviour instead.\n` +
@@ -30,7 +30,8 @@ export const TRIAGE_PROMPT = (text: string) =>
   `- Someone claiming to be family or a friend on a new number who asks for money is a scam.\n` +
   `- Demands for codes, passwords, payment, gift cards or crypto, threats of closure or fines, and look-alike links are scams.\n` +
   `Return JSON: verdict (safe|suspicious|scam), confidence (0-1), kind (${KINDS.join("|")}), ` +
-  `red_flags (max 5 short phrases naming warning signs; an empty list if safe), summary (one sentence).\n\n` +
+  `red_flags (max 5 short phrases naming warning signs; an empty list if safe), summary (one sentence).\n` +
+  `Write red_flags and summary in ${outLang}; keep the JSON keys and the verdict and kind values in English.\n\n` +
   `MESSAGE:\n"""\n${text}\n"""`;
 
 export const ENTITY_PROMPT = (text: string) =>

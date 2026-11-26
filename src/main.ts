@@ -4,6 +4,7 @@ import { InferenceMode, anyModel, deviceModelStatus } from "./firebase";
 import { analyzeLocally, analyzeInCloud, warmUpDevice, warmUpOcr, readScreenshot, LeakBlocked, type LocalResult, type Step } from "./analyze";
 import { restorePlaceholders } from "./pipeline";
 import type { Triage } from "./pipeline";
+import { tr, lang, LANGS, setLang, type Lang } from "./i18n";
 import { ANSWERS, PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
 import { loadSettings, settings, applyThresholds } from "./cloud";
@@ -12,102 +13,104 @@ const askApi = () => import("./ask");
 
 type Fam = "contact" | "identity" | "money";
 const app = document.getElementById("app")!;
-document.title = `${PRODUCT.name} · ${PRODUCT.tagline}`;
+document.title = `${PRODUCT.name} · ${tr(PRODUCT.tagline)}`;
+const LANG_OPTIONS = (Object.keys(LANGS) as Lang[]).map((l) => `<option value="${l}"${l === lang ? " selected" : ""}>${LANGS[l]}</option>`).join("");
 
 // ---------- static frame (icons are trusted constants; user text is only ever set via textContent) ----------
 app.innerHTML = `
 <div class="shell">
   <header class="topbar">
-    <div class="wordmark">${LOGO}<span>${PRODUCT.name}</span><small>${PRODUCT.tagline}</small></div>
+    <div class="wordmark">${LOGO}<span>${PRODUCT.name}</span><small>${tr(PRODUCT.tagline)}</small></div>
     <div class="top-actions">
-      <span class="device-status" id="device-status" data-state="checking"><span class="dot"></span><span id="device-text">Checking on-device AI…</span>
-        <button class="linkish" id="device-enable" hidden>Turn on</button></span>
-      <div class="segmented" role="group" aria-label="View">
-        <button type="button" data-mode="simple" aria-pressed="true">Simple</button>
-        <button type="button" data-mode="detailed" aria-pressed="false">Detailed</button>
+      <label class="lang-pick"><span class="visually-hidden">${tr("Language")}</span><select id="lang">${LANG_OPTIONS}</select></label>
+      <span class="device-status" id="device-status" data-state="checking"><span class="dot"></span><span id="device-text">${tr("Checking on-device AI…")}</span>
+        <button class="linkish" id="device-enable" hidden>${tr("Turn on")}</button></span>
+      <div class="segmented" role="group" aria-label="${tr("View")}">
+        <button type="button" data-mode="simple" aria-pressed="true">${tr("Simple")}</button>
+        <button type="button" data-mode="detailed" aria-pressed="false">${tr("Detailed")}</button>
       </div>
     </div>
   </header>
 
   <main>
     <div class="title-row">
-      <h1>Is this message safe?</h1>
-      <p class="lede">Paste a text, email or link. It's checked on this device, and nothing leaves it unless you say so.</p>
+      <h1>${tr("Is this message safe?")}</h1>
+      <p class="lede">${tr("Paste a text, email or link. It's checked on this device, and nothing leaves it unless you say so.")}</p>
     </div>
 
     <div class="grid">
       <section class="card span-7 input-card" aria-labelledby="in-h">
-        <h2 id="in-h" class="visually-hidden">Message to check</h2>
-        <div class="input-tabs" role="tablist" aria-label="How to add the message">
-          <button type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="pane-text">Type or paste text</button>
-          <button type="button" role="tab" id="tab-shot" aria-selected="false" aria-controls="pane-shot">Screenshot</button>
+        <h2 id="in-h" class="visually-hidden">${tr("Message to check")}</h2>
+        <div class="input-tabs" role="tablist" aria-label="${tr("How to add the message")}">
+          <button type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="pane-text">${tr("Type or paste text")}</button>
+          <button type="button" role="tab" id="tab-shot" aria-selected="false" aria-controls="pane-shot">${tr("Screenshot")}</button>
         </div>
         <div id="pane-text" role="tabpanel" aria-labelledby="tab-text" class="pane">
-          <label class="field-label" for="msg">The message</label>
-          <textarea id="msg" placeholder="Paste or type the message here"></textarea>
+          <label class="field-label" for="msg">${tr("The message")}</label>
+          <textarea id="msg" placeholder="${tr("Paste or type the message here")}"></textarea>
           <p class="hint" id="ocr-note" hidden></p>
         </div>
         <div id="pane-shot" role="tabpanel" aria-labelledby="tab-shot" class="pane" hidden>
           <div class="dropzone" id="dropzone">
-            <img id="shot-preview" alt="Your screenshot" hidden />
+            <img id="shot-preview" alt="${tr("Your screenshot")}" hidden />
             <div id="shot-empty">
-              <p class="drop-title">Add a screenshot of the message</p>
-              <p class="hint">Choose a file, take a photo, paste it (Ctrl+V) or drag it here.</p>
-              <label class="btn btn-secondary file-btn">Choose screenshot<input type="file" id="shot-file" accept="image/png,image/jpeg,image/webp" /></label>
+              <p class="drop-title">${tr("Add a screenshot of the message")}</p>
+              <p class="hint">${tr("Choose a file, take a photo, paste it (Ctrl+V) or drag it here.")}</p>
+              <label class="btn btn-secondary file-btn">${tr("Choose screenshot")}<input type="file" id="shot-file" accept="image/png,image/jpeg,image/webp" /></label>
             </div>
-            <button type="button" class="linkish" id="shot-remove" hidden>Remove screenshot</button>
+            <button type="button" class="linkish" id="shot-remove" hidden>${tr("Remove screenshot")}</button>
           </div>
-          <p class="hint" id="shot-hint">Read on this device by Gemini Nano. The image is never uploaded or stored.</p>
+          <p class="hint" id="shot-hint">${tr("Read on this device by Gemini Nano. The image is never uploaded or stored.")}</p>
         </div>
-        <div class="samples"><span>Or try an example:</span></div>
+        <div class="samples"><span>${tr("Or try an example:")}</span></div>
         <div class="actions">
-          <button class="btn btn-primary" id="check" type="button">${SHIELD}Check privately</button>
-          <span class="hint" id="check-hint">Runs on this device.</span>
+          <button class="btn btn-primary" id="check" type="button">${SHIELD}${tr("Check privately")}</button>
+          <span class="hint" id="check-hint">${tr("Runs on this device.")}</span>
         </div>
       </section>
 
       <section class="card verdict span-5" id="verdict" aria-live="polite" aria-labelledby="v-h">
         <div class="verdict-head">
           <div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
-          <h2 id="v-h" class="verdict-word">No message checked yet</h2>
-          <p class="verdict-advice" id="v-advice">Paste a message or pick an example, then press Check privately.</p>
+          <h2 id="v-h" class="verdict-word">${tr("No message checked yet")}</h2>
+          <p class="verdict-advice" id="v-advice">${tr("Paste a message or pick an example, then press Check privately.")}</p>
         </div>
         <div class="verdict-body" id="v-body">
-          <h3>What we look for</h3>
+          <h3>${tr("What we look for")}</h3>
           <ul class="reasons">
-            <li>Pressure to act right now</li>
-            <li>Requests for codes, passwords or payment</li>
-            <li>Links that imitate a real company</li>
-            <li>Someone claiming to be family with a new number</li>
+            <li>${tr("Pressure to act right now")}</li>
+            <li>${tr("Requests for codes, passwords or payment")}</li>
+            <li>${tr("Links that imitate a real company")}</li>
+            <li>${tr("Someone claiming to be family with a new number")}</li>
           </ul>
-          <p class="privacy-promise">Your message is never stored, and the cloud only ever sees the hidden version.</p>
+          <p class="privacy-promise">${tr("Your message is never stored, and the cloud only ever sees the hidden version.")}</p>
         </div>
         <div class="ask-box" id="ask-box" hidden>
-          <button class="btn btn-secondary" id="ask-family" type="button">Ask someone you trust</button>
-          <p class="hint" id="ask-status">Send a family member or friend a link to the hidden version. They can answer in one tap.</p>
-          <div class="ask-link" id="ask-link" hidden><input id="ask-url" readonly aria-label="Link to share" /><button class="linkish" id="ask-copy" type="button">Copy link</button></div>
+          <button class="btn btn-secondary" id="ask-family" type="button">${tr("Ask someone you trust")}</button>
+          <p class="hint" id="ask-status">${tr("Send a family member or friend a link to the hidden version. They can answer in one tap.")}</p>
+          <div class="ask-link" id="ask-link" hidden><input id="ask-url" readonly aria-label="${tr("Link to share")}" /><button class="linkish" id="ask-copy" type="button">${tr("Copy link")}</button></div>
         </div>
       </section>
 
       <section class="card border-card span-12" aria-labelledby="b-h">
         <div class="border-head">
-          <h2 id="b-h">What stays here, and what could leave</h2>
-          <p class="sub" id="b-sub">Personal details are hidden on this device before anything can be sent.</p>
+          <h2 id="b-h">${tr("What stays here, and what could leave")}</h2>
+          <p class="sub" id="b-sub">${tr("Personal details are hidden on this device before anything can be sent.")}</p>
         </div>
         <div class="sides">
-          <div class="side"><h3>${DEVICE}Stays on this device</h3><div class="text" id="side-device"><span class="empty-note">Your message will appear here.</span></div></div>
+          <div class="side"><h3>${DEVICE}${tr("Stays on this device")}</h3><div class="text" id="side-device"><span class="empty-note">${tr("Your message will appear here.")}</span></div></div>
           <div class="line" aria-hidden="true"></div>
-          <div class="side"><h3>${CLOUD}Would be sent if you ask</h3><div class="text" id="side-cloud"><span class="empty-note">The hidden version will appear here.</span></div></div>
+          <div class="side"><h3>${CLOUD}${tr("Would be sent if you ask")}</h3><div class="text" id="side-cloud"><span class="empty-note">${tr("The hidden version will appear here.")}</span></div></div>
         </div>
         <div class="crossing">
           <div>
-            <div class="hint" id="cross-note">Nothing has been sent.</div>
+            <div class="hint" id="cross-note">${tr("Nothing has been sent.")}</div>
             <div class="legend detailed-only" id="legend"></div>
           </div>
-          <button class="btn btn-secondary" id="ask-cloud" type="button" disabled>Ask the cloud for a deeper explanation ${ARROW}</button>
+          <button class="btn btn-secondary" id="ask-cloud" type="button" disabled>${tr("Ask the cloud for a deeper explanation")} ${ARROW}</button>
         </div>
         <div class="receipt detailed-only" id="receipt" hidden>
-          <h3>Privacy receipt</h3>
+          <h3>${tr("Privacy receipt")}</h3>
           <ol id="receipt-list"></ol>
         </div>
       </section>
@@ -115,16 +118,16 @@ app.innerHTML = `
       <section class="card span-12" aria-labelledby="h-h">
         <div class="history-head">
           <div>
-            <h2 id="h-h">History</h2>
-            <p class="sub">Off unless you turn it on. Only the hidden version is kept, never your original message.</p>
+            <h2 id="h-h">${tr("History")}</h2>
+            <p class="sub">${tr("Off unless you turn it on. Only the hidden version is kept, never your original message.")}</p>
           </div>
-          <label class="switch"><input type="checkbox" id="keep-history" /><span>Keep a history of my checks</span></label>
+          <label class="switch"><input type="checkbox" id="keep-history" /><span>${tr("Keep a history of my checks")}</span></label>
         </div>
-        <div id="history-body"><p class="empty-note">History is off.</p></div>
+        <div id="history-body"><p class="empty-note">${tr("History is off.")}</p></div>
       </section>
 
       <section class="card span-12" id="cloud-card" aria-live="polite" aria-labelledby="c-h" hidden>
-        <h2 id="c-h">Deeper explanation</h2>
+        <h2 id="c-h">${tr("Deeper explanation")}</h2>
         <p class="sub" id="c-sub"></p>
         <div class="cloud-result" id="c-body"></div>
       </section>
@@ -137,6 +140,8 @@ const msg = $<HTMLTextAreaElement>("msg");
 const checkBtn = $<HTMLButtonElement>("check");
 const askBtn = $<HTMLButtonElement>("ask-cloud");
 let current: LocalResult | null = null;
+
+$<HTMLSelectElement>("lang").addEventListener("change", (e) => setLang((e.target as HTMLSelectElement).value as Lang));
 
 // ---------- mode ----------
 function setMode(mode: "simple" | "detailed") {
@@ -216,19 +221,19 @@ async function refreshDevice() {
   const el = $("device-status");
   el.dataset.state = st;
   const text = {
-    available: "On-device AI ready",
-    downloadable: "On-device AI not installed",
-    downloading: "On-device AI downloading…",
-    unavailable: "No on-device AI · pattern rules only",
+    available: tr("On-device AI ready"),
+    downloadable: tr("On-device AI not installed"),
+    downloading: tr("On-device AI downloading…"),
+    unavailable: tr("No on-device AI · pattern rules only"),
   }[st];
   $("device-text").textContent = text;
   $<HTMLButtonElement>("device-enable").hidden = st !== "downloadable";
 }
 $("device-enable").addEventListener("click", async () => {
-  $("device-text").textContent = "Downloading on-device AI… 0%";
+  $("device-text").textContent = tr("Downloading on-device AI… {p}%", { p: 0 });
   try {
     await anyModel(InferenceMode.PREFER_ON_DEVICE).initializeDeviceModel((v) => {
-      $("device-text").textContent = `Downloading on-device AI… ${Math.round(v * 100)}%`;
+      $("device-text").textContent = tr("Downloading on-device AI… {p}%", { p: Math.round(v * 100) });
     });
   } catch { /* status below explains */ }
   refreshDevice();
@@ -266,8 +271,8 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
   body.replaceChildren();
   if (!t) {
     delete card.dataset.verdict;
-    word.textContent = r.redactions.length ? `${r.redactions.length} personal details hidden` : "Ready to ask the cloud";
-    advice.textContent = "This browser can't run the quick check on the device. You can ask the cloud, and only the hidden version below is sent.";
+    word.textContent = r.redactions.length ? tr("{n} personal details hidden", { n: r.redactions.length }) : tr("Ready to ask the cloud");
+    advice.textContent = tr("This browser can't run the quick check on the device. You can ask the cloud, and only the hidden version below is sent.");
     return;
   }
   const verdict = applyThresholds(t.verdict, t.confidence);
@@ -276,10 +281,10 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
   word.textContent = VERDICT_WORD[verdict];
   advice.textContent = (verdict === "scam" && SCAM_ADVICE[t.kind]) || ADVICE[verdict];
   const h = document.createElement("h3");
-  h.textContent = t.red_flags.length ? "Why" : "What we checked";
+  h.textContent = t.red_flags.length ? tr("Why") : tr("What we checked");
   const ul = document.createElement("ul");
   ul.className = "reasons";
-  const flags = t.red_flags.length ? t.red_flags : ["No pressure, payment or code requests found"];
+  const flags = t.red_flags.length ? t.red_flags : [tr("No pressure, payment or code requests found")];
   flags.forEach((f, i) => {
     const li = document.createElement("li");
     li.textContent = f;
@@ -289,8 +294,8 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
   const meta = document.createElement("div");
   meta.className = "meta detailed-only";
   for (const s of [
-    `Confidence ${Math.round(t.confidence * 100)}%`,
-    `Checked ${t.source === "on_device" ? "on this device" : "in the cloud"}`,
+    tr("Confidence {p}%", { p: Math.round(t.confidence * 100) }),
+    t.source === "on_device" ? tr("Checked on this device") : tr("Checked in the cloud"),
     `${(t.ms / 1000).toFixed(1)} s`,
   ]) {
     const sp = document.createElement("span");
@@ -314,9 +319,9 @@ function renderBorder(r: LocalResult) {
   const n = r.redactions.length;
   $("b-sub").textContent =
     r.privacyLayers === "regex+nano"
-      ? "Hidden on this device by pattern rules and the on-device AI (names and addresses)."
-      : "Hidden on this device by pattern rules. Names and addresses need the on-device AI.";
-  $("cross-note").textContent = `${n} ${n === 1 ? "detail" : "details"} hidden · nothing sent yet · ${r.redacted.length} characters would be sent`;
+      ? tr("Hidden on this device by pattern rules and the on-device AI (names and addresses).")
+      : tr("Hidden on this device by pattern rules. Names and addresses need the on-device AI.");
+  $("cross-note").textContent = tr("{n} hidden · nothing sent yet · {c} characters would be sent", { n, c: r.redacted.length });
   const legend = $("legend");
   legend.replaceChildren();
   const counts: Record<Fam, number> = { contact: 0, identity: 0, money: 0 };
@@ -340,7 +345,7 @@ let loadingStep: Step | "rules" | "read" = "rules";
 function renderLoading() {
   const card = $("verdict");
   delete card.dataset.verdict;
-  $("v-h").textContent = "Checking on this device…";
+  $("v-h").textContent = tr("Checking on this device…");
   const body = $("v-body");
   body.replaceChildren();
   const a = document.createElement("span");
@@ -352,7 +357,7 @@ function renderLoading() {
   loadingStep = "rules";
   const tick = () => {
     const s = Math.floor((performance.now() - t0) / 1000);
-    const step = loadingStep === "rules" ? "Hiding personal details first…" : STEP_TEXT[loadingStep];
+    const step = loadingStep === "rules" ? tr("Hiding personal details first…") : STEP_TEXT[loadingStep];
     const slow = loadingStep === "start" && s >= 4 ? ` ${COLD_START_HINT}` : "";
     $("v-advice").textContent = `${step} ${s} s.${slow}`;
   };
@@ -374,7 +379,7 @@ if (extSession) {
     msg.value = text;
     const note = $("ocr-note");
     note.hidden = false;
-    note.textContent = "From the text you selected. Checking it on this device now.";
+    note.textContent = tr("From the text you selected. Checking it on this device now.");
     checkBtn.click();
   }).catch(() => undefined);
 }
@@ -385,7 +390,7 @@ function renderReceipt(cloud?: { what: string; ms: number; bytes: number }) {
   if (!current) return;
   cloudLine = cloud ?? null;
   const rows: { where: "device" | "cloud"; what: string; ms: number; bytes: number }[] = [];
-  if (shotMs) rows.push({ where: "device", what: "Gemini Nano read the screenshot (the image was never uploaded)", ms: shotMs, bytes: 0 });
+  if (shotMs) rows.push({ where: "device", what: tr("Gemini Nano read the screenshot (the image was never uploaded)"), ms: shotMs, bytes: 0 });
   for (const s of current.steps) rows.push({ where: "device", what: s.what, ms: s.ms, bytes: 0 });
   if (cloudLine) rows.push({ where: "cloud", ...cloudLine });
   const list = $("receipt-list");
@@ -393,11 +398,11 @@ function renderReceipt(cloud?: { what: string; ms: number; bytes: number }) {
   for (const r of rows) {
     const li = document.createElement("li");
     li.className = r.where;
-    const where = Object.assign(document.createElement("span"), { className: "where", textContent: r.where === "device" ? "This device" : "Cloud" });
+    const where = Object.assign(document.createElement("span"), { className: "where", textContent: r.where === "device" ? tr("This device") : tr("Cloud") });
     const what = Object.assign(document.createElement("span"), { textContent: r.what });
     const nums = Object.assign(document.createElement("span"), {
       className: "num",
-      textContent: `${(r.ms / 1000).toFixed(1)} s · ${r.bytes ? `${r.bytes.toLocaleString()} bytes sent, no personal details` : "0 bytes sent"}`,
+      textContent: `${(r.ms / 1000).toFixed(1)} s · ${r.bytes ? tr("{b} bytes sent, no personal details", { b: r.bytes.toLocaleString(lang) }) : tr("0 bytes sent")}`,
     });
     li.append(where, what, nums);
     list.append(li);
@@ -410,7 +415,7 @@ let shotMs = 0; // screenshot read time, for the receipt; 0 when the message was
 checkBtn.addEventListener("click", async () => {
   shotMs = 0;
   if (inputMode === "shot") {
-    if (!shot) { $("check-hint").textContent = "Add a screenshot first, or switch to text."; return; }
+    if (!shot) { $("check-hint").textContent = tr("Add a screenshot first, or switch to text."); return; }
     checkBtn.disabled = true;
     renderLoading();
     loadingStep = "read";
@@ -426,30 +431,30 @@ checkBtn.addEventListener("click", async () => {
     checkBtn.disabled = false;
     if (!read) {
       const noModel = (await deviceModelStatus()) !== "available";
-      $("v-h").textContent = noModel ? "Can't read screenshots here" : "Couldn't read this screenshot";
+      $("v-h").textContent = noModel ? tr("Can't read screenshots here") : tr("Couldn't read this screenshot");
       $("v-advice").textContent = noModel
-        ? "Reading a screenshot needs Chrome's on-device AI, so the image never has to leave this device. Type or paste the text instead. Nothing was sent."
-        : "Try a sharper screenshot of just the message, or type the text instead. Nothing was sent.";
+        ? tr("Reading a screenshot needs Chrome's on-device AI, so the image never has to leave this device. Type or paste the text instead. Nothing was sent.")
+        : tr("Try a sharper screenshot of just the message, or type the text instead. Nothing was sent.");
       return;
     }
     msg.value = read;
     const note = $("ocr-note");
     note.hidden = false;
-    note.textContent = "Read from your screenshot on this device. Check the text and fix anything misread.";
+    note.textContent = tr("Read from your screenshot on this device. Check the text and fix anything misread.");
     setInput("text");
   }
   const text = msg.value.trim();
   if (!text) {
-    $("check-hint").textContent = "Paste a message first, or pick an example.";
+    $("check-hint").textContent = tr("Paste a message first, or pick an example.");
     msg.focus();
     return;
   }
   if (text.split(/\s+/).length < 4 || text.length < 20) {
-    $("check-hint").textContent = "That's too short to judge. Paste the whole message.";
+    $("check-hint").textContent = tr("That's too short to judge. Paste the whole message.");
     msg.focus();
     return;
   }
-  $("check-hint").textContent = "Runs on this device.";
+  $("check-hint").textContent = tr("Runs on this device.");
   checkBtn.disabled = true;
   askBtn.disabled = true;
   $("cloud-card").hidden = true;
@@ -468,8 +473,8 @@ checkBtn.addEventListener("click", async () => {
     if (current.notes.length) console.info("[Second Look]", current.notes.join(" | "));
   } catch (e) {
     stopLoading();
-    $("v-h").textContent = "Couldn't check this message";
-    $("v-advice").textContent = "Something went wrong on this device. Try again.";
+    $("v-h").textContent = tr("Couldn't check this message");
+    $("v-advice").textContent = tr("Something went wrong on this device. Try again.");
     console.error(e);
   } finally {
     checkBtn.disabled = false;
@@ -482,14 +487,14 @@ askBtn.addEventListener("click", async () => {
   const body = $("c-body");
   card.hidden = false;
   askBtn.disabled = true;
-  $("c-sub").textContent = `Sending only the hidden version (${current.redacted.length} characters)…`;
+  $("c-sub").textContent = tr("Sending only the hidden version ({c} characters)…", { c: current.redacted.length });
   body.replaceChildren();
   try {
     const c0 = await analyzeInCloud(current.redacted, current.redactions, settings.cloud_model);
     const c = { ...c0, verdict: applyThresholds(c0.verdict, c0.confidence) };
     void remember({ verdict: c.verdict, confidence: c.confidence, flags: c.red_flags, source: c.source });
-    $("cross-note").textContent = `${current.redactions.length} details hidden · sent ${current.redacted.length} characters, no personal details`;
-    $("c-sub").textContent = `Gemini in the cloud · ${(c.ms / 1000).toFixed(1)} s · received only the hidden version`;
+    $("cross-note").textContent = tr("{n} hidden · sent {c} characters, no personal details", { n: current.redactions.length, c: current.redacted.length });
+    $("c-sub").textContent = tr("Gemini in the cloud · {s} s · received only the hidden version", { s: (c.ms / 1000).toFixed(1) });
     const left = document.createElement("div");
     const pill = document.createElement("span");
     pill.className = `pill ${c.verdict}`;
@@ -502,13 +507,13 @@ askBtn.addEventListener("click", async () => {
     if (p.textContent !== c.summary) {
       const restored = document.createElement("p");
       restored.className = "hint";
-      restored.textContent = "The real names and numbers in this answer were put back on this device. The cloud only saw placeholders.";
+      restored.textContent = tr("The real names and numbers in this answer were put back on this device. The cloud only saw placeholders.");
       left.append(restored);
     }
-    renderReceipt({ what: "Gemini in the cloud explained the hidden version", ms: c.ms, bytes: c0.bytesSent });
+    renderReceipt({ what: tr("Gemini in the cloud explained the hidden version"), ms: c.ms, bytes: c0.bytesSent });
     const right = document.createElement("div");
     const h = document.createElement("h3");
-    h.textContent = "Warning signs";
+    h.textContent = tr("Warning signs");
     h.style.cssText = "font-size:var(--fs-body);margin:0 0 8px;font-weight:600";
     const ul = document.createElement("ul");
     ul.className = "reasons";
@@ -520,8 +525,8 @@ askBtn.addEventListener("click", async () => {
     const p = document.createElement("p");
     p.className = "error";
     p.textContent = e instanceof LeakBlocked
-      ? "Stopped before sending: a hidden detail was still in the text. Nothing was sent."
-      : "Couldn't reach the cloud. Nothing was sent. Try again in a moment.";
+      ? tr("Stopped before sending: a hidden detail was still in the text. Nothing was sent.")
+      : tr("Couldn't reach the cloud. Nothing was sent. Try again in a moment.");
     body.append(p);
     console.error(e);
   } finally {
@@ -543,7 +548,7 @@ function resetAsk() {
   $<HTMLButtonElement>("ask-family").disabled = false;
   $("ask-family").hidden = false;
   $("ask-link").hidden = true;
-  askStatus("Send a family member or friend a link to the hidden version. They can answer in one tap.");
+  askStatus(tr("Send a family member or friend a link to the hidden version. They can answer in one tap."));
 }
 async function follow(id: string) {
   const api = await askApi();
@@ -552,11 +557,11 @@ async function follow(id: string) {
   $("ask-link").hidden = false;
   stopWatch?.();
   stopWatch = api.watchAsk(id, (a) => {
-    if (!a || a.expired) { askStatus("This question has expired."); return; }
+    if (!a || a.expired) { askStatus(tr("This question has expired.")); return; }
     if (a.answer) {
-      askStatus(`Your contact ${ANSWERS[a.answer].short}.${a.note ? ` “${a.note}”` : ""}`, a.answer);
+      askStatus(ANSWERS[a.answer].short + (a.note ? ` “${a.note}”` : ""), a.answer);
     } else {
-      askStatus("Link ready. Waiting for their answer… It will appear here.");
+      askStatus(tr("Link ready. Waiting for their answer… It will appear here."));
     }
   });
   return url;
@@ -565,7 +570,7 @@ $("ask-family").addEventListener("click", async () => {
   if (!current) return;
   const btn = $<HTMLButtonElement>("ask-family");
   btn.disabled = true;
-  askStatus("Creating a private link…");
+  askStatus(tr("Creating a private link…"));
   try {
     const t = current.triage;
     const id = await (await askApi()).createAsk({
@@ -576,17 +581,17 @@ $("ask-family").addEventListener("click", async () => {
     try { localStorage.setItem("sl-last-ask", id); } catch { /* ignore */ }
     const url = await follow(id);
     if (navigator.share) {
-      await navigator.share({ title: "Can you check this message for me?", text: "I got this message. Is it a scam? Personal details are hidden.", url }).catch(() => undefined);
+      await navigator.share({ title: tr("Can you check this message for me?"), text: tr("I got this message. Is it a scam? Personal details are hidden."), url }).catch(() => undefined);
     }
   } catch (e) {
     console.error(e);
     btn.disabled = false;
-    askStatus("Couldn't create the link. Check your connection and try again.");
+    askStatus(tr("Couldn't create the link. Check your connection and try again."));
   }
 });
 $("ask-copy").addEventListener("click", async () => {
   const input = $<HTMLInputElement>("ask-url");
-  try { await navigator.clipboard.writeText(input.value); $("ask-copy").textContent = "Copied"; }
+  try { await navigator.clipboard.writeText(input.value); $("ask-copy").textContent = tr("Copied"); }
   catch { input.select(); }
 });
 // Resume the last question after a reload, so an answer that arrives later is not missed.
@@ -607,21 +612,21 @@ async function remember(r: { verdict: "safe" | "suspicious" | "scam"; confidence
     await renderHistory();
   } catch (e) {
     console.error(e);
-    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: "Couldn't save to history. Your check still worked." }));
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: tr("Couldn't save to history. Your check still worked.") }));
   }
 }
 
 async function renderHistory() {
   if (!keep.checked) {
-    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "History is off." }));
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: tr("History is off.") }));
     return;
   }
-  historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "Loading history…" }));
+  historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: tr("Loading history…") }));
   try {
     const items = await (await historyApi()).listChecks(5);
     historyBody.replaceChildren();
     if (!items.length) {
-      historyBody.append(Object.assign(document.createElement("p"), { className: "empty-note", textContent: "No saved checks yet. Your next check will appear here." }));
+      historyBody.append(Object.assign(document.createElement("p"), { className: "empty-note", textContent: tr("No saved checks yet. Your next check will appear here.") }));
       return;
     }
     const ul = document.createElement("ul");
@@ -632,12 +637,12 @@ async function renderHistory() {
       const txt = Object.assign(document.createElement("span"), { className: "history-text", textContent: it.redacted.length > 110 ? it.redacted.slice(0, 110) + "…" : it.redacted });
       const when = Object.assign(document.createElement("span"), {
         className: "history-meta num",
-        textContent: `${it.createdAt ? it.createdAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Just now"} · ${it.hiddenCount} hidden · ${it.source === "on_device" ? "on device" : "cloud"}`,
+        textContent: `${it.createdAt ? it.createdAt.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }) : tr("Just now")} · ${tr("{n} hidden", { n: it.hiddenCount })} · ${it.source === "on_device" ? tr("on device") : tr("cloud")}`,
       });
       li.append(pill, txt, when);
       ul.append(li);
     }
-    const del = Object.assign(document.createElement("button"), { type: "button", className: "linkish", textContent: "Delete my history" });
+    const del = Object.assign(document.createElement("button"), { type: "button", className: "linkish", textContent: tr("Delete my history") });
     del.addEventListener("click", async () => {
       del.disabled = true;
       try { await (await historyApi()).clearHistory(); } catch (e) { console.error(e); }
@@ -646,7 +651,7 @@ async function renderHistory() {
     historyBody.append(ul, del);
   } catch (e) {
     console.error(e);
-    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: "Couldn't load history. Try again later." }));
+    historyBody.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: tr("Couldn't load history. Try again later.") }));
   }
 }
 

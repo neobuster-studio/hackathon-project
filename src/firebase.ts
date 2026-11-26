@@ -2,6 +2,7 @@ import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
 import { ENTITY_SCHEMA, KINDS } from "./pipeline";
+import { deviceLang } from "./i18n";
 
 const env = import.meta.env;
 
@@ -46,7 +47,14 @@ type Mode = (typeof InferenceMode)[keyof typeof InferenceMode];
 function build(mode: Mode, schema: { [key: string]: unknown }, cloudModel = "gemini-3.5-flash-lite"): GenerativeModel {
   return getGenerativeModel(ai, {
     mode,
-    onDeviceParams: { promptOptions: { responseConstraint: schema } },
+    onDeviceParams: {
+      // Declare the user's language so Nano answers in it (only languages it supports; others fall back to English)
+      createOptions: {
+        expectedInputs: [{ type: "text", languages: [...new Set(["en", deviceLang])] }, { type: "image" }],
+        expectedOutputs: [{ type: "text", languages: [deviceLang] }],
+      },
+      promptOptions: { responseConstraint: schema },
+    },
     inCloudParams: {
       model: cloudModel,
       generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
