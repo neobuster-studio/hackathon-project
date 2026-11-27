@@ -160,4 +160,18 @@ export const ja: Record<string, string> = {
   "Pattern rules hid numbers, emails, codes and link tokens": "パターンルールで番号、メール、コード、リンクのトークンを伏せ字に",
   "Gemini Nano hid names and addresses": "Gemini Nanoが名前と住所を伏せ字に",
   "Gemini Nano judged the message": "Gemini Nanoがメッセージを判定",
+  // Link check (layer 0)
+  "Fixed rules checked the links": "固定ルールでリンクを確認しました",
+  "Link check": "リンクの確認",
+  "Fixed rules on this device, no AI": "この端末上の固定ルール（AI不使用）",
+  "Suspicious link found": "怪しいリンクが見つかりました",
+  "The AI found nothing wrong, but the link check did, so this is marked Suspicious.": "AIは問題を見つけませんでしたが、リンクの確認で問題が見つかったため「怪しい」としています。",
+  "{host} uses the name {brand} but is not {brand}'s website": "{host} は {brand} の名前を使っていますが、{brand} のサイトではありません",
+  "{host} swaps letters for numbers to look like {brand}": "{host} は文字を数字に置き換えて {brand} に見せかけています",
+  "{host} mixes alphabets to imitate another website": "{host} は複数の文字体系を混ぜて別のサイトに見せかけています",
+  "{host} uses hidden characters to imitate another website": "{host} は隠し文字を使って別のサイトに見せかけています",
+  "The link goes to a bare number ({host}), not a company website": "リンク先は会社のサイトではなく数字だけのアドレス（{host}）です",
+  "The link hides its real destination after an @ sign": "リンクは本当の行き先を @ の後ろに隠しています",
+  "{host} is a short link that hides where it really goes": "{host} は本当の行き先を隠す短縮リンクです",
+  "{host} uses a cheap web address ending often seen in scams": "{host} は詐欺でよく使われる安価なドメイン末尾を使っています",
 };

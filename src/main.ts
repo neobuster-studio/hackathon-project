@@ -5,7 +5,8 @@ import { analyzeLocally, analyzeInCloud, warmUpDevice, warmUpOcr, readScreenshot
 import { restorePlaceholders } from "./pipeline";
 import type { Triage } from "./pipeline";
 import { tr, lang, LANGS, setLang, type Lang } from "./i18n";
-import { ANSWERS, PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL } from "./ui/content";
+import { ANSWERS, PRODUCT, SAMPLES, ADVICE, SCAM_ADVICE, STEP_TEXT, COLD_START_HINT, VERDICT_WORD, FAMILY, FAMILY_LABEL, SIGNAL_TEXT } from "./ui/content";
+import { combineVerdict, type Signal } from "./signals";
 import { LOGO, DEVICE, CLOUD, ARROW, SHIELD } from "./ui/icons";
 import { loadSettings, settings, applyThresholds } from "./cloud";
 const historyApi = () => import("./history");
@@ -263,6 +264,43 @@ function renderMarked(el: HTMLElement, text: string, marks: { s: string; fam: Fa
   }
 }
 
+function signalText(s: Signal): string {
+  const brand = s.brand ? (s.brand.length <= 4 ? s.brand.toUpperCase() : s.brand[0].toUpperCase() + s.brand.slice(1)) : "";
+  return tr(SIGNAL_TEXT[s.id], { host: s.host, brand });
+}
+
+/** Model verdict after thresholds, then raised by the fixed link checks if needed. */
+function finalVerdict(t: Triage, r: LocalResult) {
+  return combineVerdict(applyThresholds(t.verdict, t.confidence), r.signals);
+}
+
+/** Link warnings that may leave the device (history, ask link): only for sites still visible in the hidden version. */
+function shareableSignals(r: LocalResult): string[] {
+  const hidden = r.redacted.toLowerCase();
+  return r.signals.filter((s) => hidden.includes(s.host)).map(signalText);
+}
+
+function signalsBlock(r: LocalResult): HTMLElement | null {
+  if (!r.signals.length) return null;
+  const box = document.createElement("div");
+  box.className = "signals";
+  const h = document.createElement("h3");
+  h.textContent = tr("Link check");
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = tr("Fixed rules on this device, no AI");
+  const ul = document.createElement("ul");
+  ul.className = "reasons";
+  for (const s of r.signals) {
+    const li = document.createElement("li");
+    li.textContent = signalText(s);
+    if (s.strong) li.className = "strong";
+    ul.append(li);
+  }
+  box.append(h, note, ul);
+  return box;
+}
+
 function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined, r: LocalResult) {
   const card = $("verdict");
   const word = $("v-h");
@@ -273,9 +311,16 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
     delete card.dataset.verdict;
     word.textContent = r.redactions.length ? tr("{n} personal details hidden", { n: r.redactions.length }) : tr("Ready to ask the cloud");
     advice.textContent = tr("This browser can't run the quick check on the device. You can ask the cloud, and only the hidden version below is sent.");
+    // Without Gemini Nano the fixed link checks still give a first warning.
+    if (r.signals.some((s) => s.strong)) {
+      card.dataset.verdict = "suspicious";
+      word.textContent = tr("Suspicious link found");
+    }
+    const sb = signalsBlock(r);
+    if (sb) body.append(sb);
     return;
   }
-  const verdict = applyThresholds(t.verdict, t.confidence);
+  const { verdict, raised } = finalVerdict(t, r);
   t = { ...t, verdict };
   card.dataset.verdict = verdict;
   word.textContent = VERDICT_WORD[verdict];
@@ -304,7 +349,18 @@ function renderVerdict(t: (Triage & { source: string; ms: number }) | undefined,
     meta.append(sp);
   }
   body.append(h, ul, meta);
-  if (t.summary) {
+  const sb = signalsBlock(r);
+  if (sb) {
+    if (raised) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = tr("The AI found nothing wrong, but the link check did, so this is marked Suspicious.");
+      sb.prepend(p);
+    }
+    body.append(sb);
+  }
+  // When the link check overruled a Safe answer, the model's reassuring summary would contradict the warning.
+  if (t.summary && !raised) {
     const p = document.createElement("p");
     p.className = "detailed-only";
     p.style.margin = "12px 0 0";
@@ -468,7 +524,7 @@ checkBtn.addEventListener("click", async () => {
     resetAsk();
     if (current.triage) {
       const t = current.triage;
-      void remember({ verdict: applyThresholds(t.verdict, t.confidence), confidence: t.confidence, flags: t.red_flags, source: t.source });
+      void remember({ verdict: finalVerdict(t, current).verdict, confidence: t.confidence, flags: [...shareableSignals(current), ...t.red_flags].slice(0, 5), source: t.source });
     }
     if (current.notes.length) console.info("[Second Look]", current.notes.join(" | "));
   } catch (e) {
@@ -491,7 +547,7 @@ askBtn.addEventListener("click", async () => {
   body.replaceChildren();
   try {
     const c0 = await analyzeInCloud(current.redacted, current.redactions, settings.cloud_model);
-    const c = { ...c0, verdict: applyThresholds(c0.verdict, c0.confidence) };
+    const c = { ...c0, verdict: combineVerdict(applyThresholds(c0.verdict, c0.confidence), current.signals).verdict };
     void remember({ verdict: c.verdict, confidence: c.confidence, flags: c.red_flags, source: c.source });
     $("cross-note").textContent = tr("{n} hidden · sent {c} characters, no personal details", { n: current.redactions.length, c: current.redacted.length });
     $("c-sub").textContent = tr("Gemini in the cloud · {s} s · received only the hidden version", { s: (c.ms / 1000).toFixed(1) });
@@ -575,8 +631,8 @@ $("ask-family").addEventListener("click", async () => {
     const t = current.triage;
     const id = await (await askApi()).createAsk({
       redacted: current.redacted,
-      verdict: t ? applyThresholds(t.verdict, t.confidence) : "suspicious",
-      flags: t?.red_flags ?? [],
+      verdict: t ? finalVerdict(t, current).verdict : "suspicious",
+      flags: [...shareableSignals(current), ...(t?.red_flags ?? [])].slice(0, 5),
     });
     try { localStorage.setItem("sl-last-ask", id); } catch { /* ignore */ }
     const url = await follow(id);

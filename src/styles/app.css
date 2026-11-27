@@ -277,4 +277,11 @@ body[data-mode="detailed"] .simple-only { display: none !important; }
 .lang-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Components above set display:flex/grid, which would otherwise override the hidden attribute */
+/* Layer 0 link check (fixed rules, no AI) */
+.signals { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.signals h3 { margin-bottom: 2px; }
+.signals .hint { margin: 0 0 6px; }
+.signals .reasons li { overflow-wrap: anywhere; }
+.signals .reasons li.strong::marker { color: var(--scam-mark); }
+
 [hidden] { display: none !important; }

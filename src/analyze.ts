@@ -2,6 +2,7 @@
 import { redact, type Redaction } from "./redact";
 import { t, devicePromptLang, cloudPromptLang } from "./i18n";
 import { applyEntities, normalizeTriage, findLeaks, TRIAGE_PROMPT, ENTITY_PROMPT, type Triage } from "./pipeline";
+import { linkSignals, type Signal } from "./signals";
 import { deviceEntityModel, deviceTriageModel, cloudTriageModel, deviceOcrModel, deviceModelStatus } from "./firebase";
 
 export interface LocalResult {
@@ -15,6 +16,8 @@ export interface LocalResult {
   notes: string[];
   /** for the privacy receipt: what ran on this device and how long it took */
   steps: { what: string; ms: number }[];
+  /** Layer 0: fixed link checks on the ORIGINAL text, on this device, no AI. Shown next to the verdict. */
+  signals: Signal[];
 }
 
 /** Never let the app hang: on timeout, throw so the caller can fall back. */
@@ -115,6 +118,9 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
   };
   const r1 = redact(input);
   steps.push({ what: t("Pattern rules hid numbers, emails, codes and link tokens"), ms: Math.round(performance.now() - t0) });
+  const tl = performance.now();
+  const signals = linkSignals(input);
+  steps.push({ what: t("Fixed rules checked the links"), ms: Math.round(performance.now() - tl) });
   const deviceStatus = await withTimeout(deviceModelStatus(), 5_000, "Device check").catch(() => "unavailable" as const);
   let { text, redactions } = r1;
   let privacyLayers: LocalResult["privacyLayers"] = "regex";
@@ -151,7 +157,7 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
         withTimeout(m.triage.generateContent(TRIAGE_PROMPT(text, devicePromptLang)), 30_000, "On-device check"));
       const triage = normalizeTriage(JSON.parse(res.response.text()));
       return {
-        original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes, steps,
+        original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes, steps, signals,
         triage: { ...triage, source: res.response.inferenceSource ?? "on_device", ms: Math.round(performance.now() - t0) },
       };
     } catch (e) {
@@ -161,7 +167,7 @@ export async function analyzeLocally(input: string, onStep: (s: Step) => void = 
     notes.push(`On-device model is ${deviceStatus}. Only pattern-based redaction ran; a quick local verdict is not available.`);
   }
   if (!models && deviceStatus === "available") notes.push("Only pattern-based redaction ran.");
-  return { original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes, steps };
+  return { original: input, redacted: text, redactions, privacyLayers, deviceStatus, notes, steps, signals };
 }
 
 export class LeakBlocked extends Error {}

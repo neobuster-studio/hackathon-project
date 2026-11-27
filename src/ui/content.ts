@@ -76,3 +76,15 @@ export const ANSWERS = {
   fine: { label: t("It looks fine to me."), short: t("Your contact says it looks fine.") },
   call: { label: t("Call me before you do anything."), short: t("Your contact wants you to call them first.") },
 } as const;
+
+// Layer 0 link checks: fixed rules, no AI. {host} = the link's site, {brand} = the company it imitates.
+export const SIGNAL_TEXT: Record<import("../signals").SignalId, string> = {
+  lookalike: t("{host} uses the name {brand} but is not {brand}'s website"),
+  homoglyph: t("{host} swaps letters for numbers to look like {brand}"),
+  mixed_script: t("{host} mixes alphabets to imitate another website"),
+  punycode: t("{host} uses hidden characters to imitate another website"),
+  ip_link: t("The link goes to a bare number ({host}), not a company website"),
+  userinfo: t("The link hides its real destination after an @ sign"),
+  shortener: t("{host} is a short link that hides where it really goes"),
+  risky_tld: t("{host} uses a cheap web address ending often seen in scams"),
+};

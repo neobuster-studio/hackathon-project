@@ -160,4 +160,18 @@ export const vi: Record<string, string> = {
   "Pattern rules hid numbers, emails, codes and link tokens": "Quy tắc mẫu che số, email, mã và token trong link",
   "Gemini Nano hid names and addresses": "Gemini Nano che tên và địa chỉ",
   "Gemini Nano judged the message": "Gemini Nano đánh giá tin nhắn",
+  // Link check (layer 0)
+  "Fixed rules checked the links": "Quy tắc cố định kiểm tra các link",
+  "Link check": "Kiểm tra link",
+  "Fixed rules on this device, no AI": "Quy tắc cố định chạy trên máy này, không dùng AI",
+  "Suspicious link found": "Phát hiện link đáng ngờ",
+  "The AI found nothing wrong, but the link check did, so this is marked Suspicious.": "AI không thấy gì bất thường, nhưng phần kiểm tra link thì có, nên tin này được đánh dấu Đáng ngờ.",
+  "{host} uses the name {brand} but is not {brand}'s website": "{host} dùng tên {brand} nhưng không phải trang web của {brand}",
+  "{host} swaps letters for numbers to look like {brand}": "{host} thay chữ bằng số để trông giống {brand}",
+  "{host} mixes alphabets to imitate another website": "{host} trộn nhiều bảng chữ cái để giả một trang web khác",
+  "{host} uses hidden characters to imitate another website": "{host} dùng ký tự ẩn để giả một trang web khác",
+  "The link goes to a bare number ({host}), not a company website": "Link dẫn tới một dãy số ({host}), không phải trang web của công ty nào",
+  "The link hides its real destination after an @ sign": "Link giấu địa chỉ thật phía sau dấu @",
+  "{host} is a short link that hides where it really goes": "{host} là link rút gọn, che mất nơi nó thực sự dẫn tới",
+  "{host} uses a cheap web address ending often seen in scams": "{host} dùng đuôi tên miền rẻ tiền hay gặp trong tin lừa đảo",
 };

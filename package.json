@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "build:ext": "vite build --config vite.ext.config.ts",
-    "test": "node tests/redact.test.mts && node tests/pipeline.test.mts",
+    "test": "node tests/redact.test.mts && node tests/pipeline.test.mts && node tests/signals.test.mts",
     "deploy": "npm run build && firebase deploy --only hosting,firestore:rules,remoteconfig"
   },
   "dependencies": {

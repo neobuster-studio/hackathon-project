@@ -160,4 +160,18 @@ export const de: Record<string, string> = {
   "Pattern rules hid numbers, emails, codes and link tokens": "Musterregeln haben Nummern, E-Mails, Codes und Link-Token verdeckt",
   "Gemini Nano hid names and addresses": "Gemini Nano hat Namen und Adressen verdeckt",
   "Gemini Nano judged the message": "Gemini Nano hat die Nachricht bewertet",
+  // Link check (layer 0)
+  "Fixed rules checked the links": "Feste Regeln haben die Links geprüft",
+  "Link check": "Link-Prüfung",
+  "Fixed rules on this device, no AI": "Feste Regeln auf diesem Gerät, ohne KI",
+  "Suspicious link found": "Verdächtiger Link gefunden",
+  "The AI found nothing wrong, but the link check did, so this is marked Suspicious.": "Die KI hat nichts gefunden, die Link-Prüfung aber schon – daher als Verdächtig markiert.",
+  "{host} uses the name {brand} but is not {brand}'s website": "{host} nutzt den Namen {brand}, ist aber keine Website von {brand}",
+  "{host} swaps letters for numbers to look like {brand}": "{host} ersetzt Buchstaben durch Ziffern, um wie {brand} auszusehen",
+  "{host} mixes alphabets to imitate another website": "{host} mischt Alphabete, um eine andere Website nachzuahmen",
+  "{host} uses hidden characters to imitate another website": "{host} nutzt versteckte Zeichen, um eine andere Website nachzuahmen",
+  "The link goes to a bare number ({host}), not a company website": "Der Link führt zu einer reinen Zahlenadresse ({host}), nicht zu einer Firmen-Website",
+  "The link hides its real destination after an @ sign": "Der Link versteckt sein echtes Ziel hinter einem @-Zeichen",
+  "{host} is a short link that hides where it really goes": "{host} ist ein Kurzlink, der verbirgt, wohin er wirklich führt",
+  "{host} uses a cheap web address ending often seen in scams": "{host} nutzt eine billige Domain-Endung, die oft in Betrugsnachrichten vorkommt",
 };
