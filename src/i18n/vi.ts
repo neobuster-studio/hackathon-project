@@ -128,7 +128,6 @@ export const vi: Record<string, string> = {
   "For example: I'll call you tonight": "Ví dụ: Tối nay mình gọi nhé",
   "Send my answer": "Gửi câu trả lời",
   "This link is incomplete. Ask them to send it again.": "Link này bị thiếu. Hãy nhờ họ gửi lại.",
-  "This link has expired or doesn't exist. Questions are kept for 7 days.": "Link đã hết hạn hoặc không tồn tại. Câu hỏi chỉ được giữ 7 ngày.",
   "Already answered: “{a}” Thank you.": "Đã trả lời: “{a}” Cảm ơn bạn.",
   "Sending…": "Đang gửi…",
   "Thank you. They can see your answer now.": "Cảm ơn bạn. Họ đã thấy câu trả lời của bạn.",
@@ -219,4 +218,5 @@ export const vi: Record<string, string> = {
   "Link and trick checks were run again on this device, with fixed rules.": "Link và các mánh lừa đã được kiểm tra lại trên máy này, bằng quy tắc cố định.",
   "Fixed rules checked the links and looked for tricks aimed at AI": "Quy tắc cố định kiểm tra link và tìm mánh nhắm vào AI",
   "Trick check, fixed rules, no AI": "Kiểm tra mánh lừa, quy tắc cố định, không AI",
+  "This link has expired or doesn't exist. Questions can be opened for 7 days.": "Link này đã hết hạn hoặc không tồn tại. Câu hỏi chỉ mở được trong 7 ngày.",
 };

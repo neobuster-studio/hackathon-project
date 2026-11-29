@@ -128,7 +128,6 @@ export const ja: Record<string, string> = {
   "For example: I'll call you tonight": "例：今夜電話するね",
   "Send my answer": "答えを送る",
   "This link is incomplete. Ask them to send it again.": "このリンクは不完全です。もう一度送ってもらってください。",
-  "This link has expired or doesn't exist. Questions are kept for 7 days.": "このリンクは期限切れか存在しません。質問の保存期間は7日間です。",
   "Already answered: “{a}” Thank you.": "回答済み：「{a}」ありがとうございました。",
   "Sending…": "送信中…",
   "Thank you. They can see your answer now.": "ありがとうございます。相手に答えが届きました。",
@@ -219,4 +218,5 @@ export const ja: Record<string, string> = {
   "Link and trick checks were run again on this device, with fixed rules.": "リンクと手口のチェックを、この端末上で固定ルールにより再実行しました。",
   "Fixed rules checked the links and looked for tricks aimed at AI": "固定ルールでリンクを確認し、AI を狙った手口を探しました",
   "Trick check, fixed rules, no AI": "手口チェック・固定ルール・AI 不使用",
+  "This link has expired or doesn't exist. Questions can be opened for 7 days.": "このリンクは期限切れか、存在しません。質問を開けるのは 7 日間です。",
 };

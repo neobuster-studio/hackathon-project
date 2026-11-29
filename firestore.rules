@@ -25,7 +25,7 @@ service cloud.firestore {
       allow update: if false;
     }
     // "Ask someone you trust": only the hidden version, readable by anyone holding the unguessable id,
-    // answerable once, for 7 days (a TTL policy on expiresAt then deletes it). No listing: ids are never enumerable.
+    // answerable once, readable for 7 days (then locked by these rules; the owner can delete it). No listing: ids are never enumerable.
     // The stored verdict is only what the sender's app claimed; the answer page never shows a "safe" claim.
     match /asks/{askId} {
       allow get: if request.auth != null && resource.data.expiresAt > request.time;

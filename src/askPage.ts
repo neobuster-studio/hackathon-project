@@ -70,7 +70,7 @@ const signalLine = (s: Signal) => t(SIGNAL_TEXT[s.id], { host: s.host, brand: s.
 async function start() {
   if (!/^[A-Za-z0-9]{10,40}$/.test(id)) { $("a-msg").textContent = t("This link is incomplete. Ask them to send it again."); return; }
   const ask = await getAsk(id);
-  if (!ask || ask.expired) { $("a-msg").textContent = t("This link has expired or doesn't exist. Questions are kept for 7 days."); return; }
+  if (!ask || ask.expired) { $("a-msg").textContent = t("This link has expired or doesn't exist. Questions can be opened for 7 days."); return; }
   renderHidden($("a-msg"), ask.redacted);
 
   // Warnings only: the sender's claim if it is a warning, plus fixed checks run again here.

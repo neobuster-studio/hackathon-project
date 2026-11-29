@@ -128,7 +128,6 @@ export const fr: Record<string, string> = {
   "For example: I'll call you tonight": "Par exemple : je t’appelle ce soir",
   "Send my answer": "Envoyer ma réponse",
   "This link is incomplete. Ask them to send it again.": "Ce lien est incomplet. Demandez-lui de le renvoyer.",
-  "This link has expired or doesn't exist. Questions are kept for 7 days.": "Ce lien a expiré ou n’existe pas. Les questions sont conservées 7 jours.",
   "Already answered: “{a}” Thank you.": "Déjà répondu : « {a} » Merci.",
   "Sending…": "Envoi…",
   "Thank you. They can see your answer now.": "Merci. Votre réponse est maintenant visible.",
@@ -219,4 +218,5 @@ export const fr: Record<string, string> = {
   "Link and trick checks were run again on this device, with fixed rules.": "Les liens et les ruses ont été revérifiés sur cet appareil, avec des règles fixes.",
   "Fixed rules checked the links and looked for tricks aimed at AI": "Des règles fixes ont vérifié les liens et cherché des ruses visant l'IA",
   "Trick check, fixed rules, no AI": "Détection de ruses, règles fixes, sans IA",
+  "This link has expired or doesn't exist. Questions can be opened for 7 days.": "Ce lien a expiré ou n'existe pas. Les questions peuvent être ouvertes pendant 7 jours.",
 };

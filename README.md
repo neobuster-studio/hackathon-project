@@ -84,7 +84,7 @@ Without an on-device model, the pattern rules and the link check still run and s
 | Opening the page | An App Check challenge, plus a fetch of the thresholds. **No message content** | reCAPTCHA Enterprise (www.google.com, www.gstatic.com), Firebase Remote Config |
 | Checking a message | **Nothing.** Hiding details, the link check and Gemini Nano all run on the device | — |
 | *Explain more (cloud)* | The hidden version only, after the leak blocker | Gemini via Firebase AI Logic |
-| *Ask someone you trust* | The hidden version, the verdict and the warning lines. Deleted automatically after 7 days | Cloud Firestore |
+| *Ask someone you trust* | The hidden version, the verdict and the warning lines. The link opens for 7 days, then the rules lock it | Cloud Firestore |
 | History, if you turn it on | The hidden version and the verdict, until you delete it | Cloud Firestore |
 
 ## Firebase products used
