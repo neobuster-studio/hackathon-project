@@ -1,0 +1,51 @@
+/* The relative's page: same "examining desk" look as the main screen (warm graphite desk, the message on a
+   white sheet), built for a phone first because that is where a link from family is usually opened. */
+
+.askp {
+  --desk: #272422;
+  --desk-ink: #f4f1ee;
+  --desk-muted: #c7bfb8;
+  --desk-step: #36322f;
+  --paper: #ffffff;
+  --ink: #12181b;
+  --soft: #4a5459;
+  --step: #eceeeb;
+  --step-2: #e1e5e1;
+  --r: 6px;
+  min-height: 100vh;
+  background: var(--desk);
+  color: var(--desk-ink);
+}
+.askp-bar { display: flex; align-items: center; padding: 14px 20px; max-width: 760px; margin: 0 auto; }
+.askp-bar .wordmark { color: var(--desk-ink); font-weight: 600; font-size: 19px; }
+.askp-bar .wordmark svg { width: 30px; height: 30px; }
+.askp-main { max-width: 760px; margin: 0 auto; padding: 8px 20px 48px; display: grid; gap: 18px; }
+.askp h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; margin: 8px 0 0; }
+.askp-sub { margin: 0; font-size: 18px; color: var(--desk-ink); max-width: 46ch; }
+
+.askp-sheet { background: var(--paper); color: var(--ink); border-radius: var(--r); overflow: hidden; }
+.askp-sheet-head { padding: 14px 20px 0; }
+.askp-sheet-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--soft); }
+.askp-msg { padding: 10px 20px 20px; font-size: 21px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.askp .chip-hidden { background: var(--step-2); border-radius: 4px; padding: 1px 7px; font-size: .86em; white-space: nowrap; color: var(--soft); }
+.askp-checks { background: var(--step); padding: 14px 20px 16px; }
+.askp-checks-head { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+.askp-checks .reasons { margin: 0; padding-left: 20px; }
+.askp-checks .reasons li { margin: 4px 0; }
+.askp-muted { color: var(--soft); font-size: 15px; margin: 8px 0 0; }
+
+.askp-panel { background: var(--paper); color: var(--ink); border-radius: var(--r); padding: 20px; }
+.askp-panel h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.askp .answer-list { display: grid; gap: 10px; margin: 12px 0 18px; }
+.askp .answer { text-align: left; font: inherit; font-size: 19px; font-weight: 600; min-height: 60px; padding: 14px 16px; border-radius: var(--r);
+  border: 2px solid var(--step-2); background: var(--paper); cursor: pointer; color: var(--ink); }
+.askp .answer:hover { border-color: var(--ink); }
+.askp .answer:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.askp .field-label { color: var(--soft); }
+.askp textarea { width: 100%; min-height: 72px; margin: 0 0 16px; font-size: 18px; border: 2px solid var(--step-2); border-radius: var(--r); padding: 12px 14px; resize: vertical; }
+.askp .btn { border-radius: var(--r); min-height: 52px; padding: 0 24px; font-size: 18px; }
+.askp .btn-primary { background: var(--ink); color: #fff; }
+.askp .btn[disabled] { background: var(--step); color: var(--soft); }
+.askp .ask-done { font-size: 20px; font-weight: 600; margin: 0; }
+.askp-note { margin: 4px 2px 0; font-size: 15px; color: var(--desk-muted); }
+.askp .pill { height: 28px; font-size: 15px; font-weight: 600; }

@@ -50,3 +50,13 @@ check("IBAN DE89 3704 0044 0532 0130 00 please transfer today", ["3704 0044", " 
   }
 }
 console.log("All redaction checks passed.");
+
+// Short local numbers with a separator are phone numbers; dates and prices are not.
+{
+  const { redact } = await import("../src/redact.ts");
+  const a = redact("Reply to 555-0142 now").text;
+  if (!a.includes("[PHONE_1]")) throw new Error("555-0142 not hidden: " + a);
+  const b = redact("fee of $1.99 on 11/28 at 9:30, 2026-11-28").text;
+  if (b.includes("[")) throw new Error("date or price hidden: " + b);
+  console.log("Short phone checks passed.");
+}

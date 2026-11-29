@@ -19,9 +19,14 @@ export async function loadSettings(): Promise<Settings> {
     rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : 3_600_000;
     rc.defaultConfig = RC_DEFAULTS;
     await fetchAndActivate(rc);
-    settings.scam_min_confidence = getValue(rc, "scam_min_confidence").asNumber() || RC_DEFAULTS.scam_min_confidence;
-    settings.safe_min_confidence = getValue(rc, "safe_min_confidence").asNumber() || RC_DEFAULTS.safe_min_confidence;
-    settings.max_reasons_simple = getValue(rc, "max_reasons_simple").asNumber() || RC_DEFAULTS.max_reasons_simple;
+    // Out-of-range or non-numeric values keep the default. 0 is a valid threshold, so no `|| default` here.
+    const num = (key: "scam_min_confidence" | "safe_min_confidence" | "max_reasons_simple", min: number, max: number) => {
+      const v = getValue(rc, key).asNumber();
+      return Number.isFinite(v) && v >= min && v <= max ? v : RC_DEFAULTS[key];
+    };
+    settings.scam_min_confidence = num("scam_min_confidence", 0, 1);
+    settings.safe_min_confidence = num("safe_min_confidence", 0, 1);
+    settings.max_reasons_simple = Math.round(num("max_reasons_simple", 1, 10));
     settings.cloud_model = getValue(rc, "cloud_model").asString() || RC_DEFAULTS.cloud_model;
   } catch {
     /* offline or blocked: defaults stay */

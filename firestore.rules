@@ -2,6 +2,15 @@ rules_version = '2';
 // Second Look: each anonymous user can only touch their own history, which holds ONLY redacted text.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Up to 5 warning lines, each a short string (rules have no loops, so each slot is checked).
+    function flagOk(f, i) {
+      return f.size() <= i || (f[i] is string && f[i].size() <= 200);
+    }
+    function flagsOk(f) {
+      return f is list && f.size() <= 5
+        && flagOk(f, 0) && flagOk(f, 1) && flagOk(f, 2) && flagOk(f, 3) && flagOk(f, 4);
+    }
+
     match /users/{uid}/checks/{checkId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -9,14 +18,15 @@ service cloud.firestore {
         && request.resource.data.redacted is string && request.resource.data.redacted.size() <= 4000
         && request.resource.data.verdict in ['safe', 'suspicious', 'scam']
         && request.resource.data.confidence is number && request.resource.data.confidence >= 0 && request.resource.data.confidence <= 1
-        && request.resource.data.flags is list && request.resource.data.flags.size() <= 5
+        && flagsOk(request.resource.data.flags)
         && request.resource.data.source in ['on_device', 'in_cloud']
         && request.resource.data.hiddenCount is int && request.resource.data.hiddenCount >= 0
         && request.resource.data.createdAt == request.time;
       allow update: if false;
     }
     // "Ask someone you trust": only the hidden version, readable by anyone holding the unguessable id,
-    // answerable once, for 7 days. No listing: ids are never enumerable.
+    // answerable once, for 7 days (a TTL policy on expiresAt then deletes it). No listing: ids are never enumerable.
+    // The stored verdict is only what the sender's app claimed; the answer page never shows a "safe" claim.
     match /asks/{askId} {
       allow get: if request.auth != null && resource.data.expiresAt > request.time;
       allow list: if false;
@@ -25,7 +35,7 @@ service cloud.firestore {
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.redacted is string && request.resource.data.redacted.size() <= 4000
         && request.resource.data.verdict in ['safe', 'suspicious', 'scam']
-        && request.resource.data.flags is list && request.resource.data.flags.size() <= 5
+        && flagsOk(request.resource.data.flags)
         && request.resource.data.createdAt == request.time
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt <= request.time + duration.value(8, 'd')

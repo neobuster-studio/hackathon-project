@@ -3,8 +3,25 @@
   "name": "Second Look",
   "version": "0.2.0",
   "description": "Private scam check: personal details are hidden on your device before anything is sent.",
-  "action": { "default_title": "Open Second Look" },
-  "background": { "service_worker": "sw.js" },
-  "permissions": ["contextMenus", "storage"],
-  "minimum_chrome_version": "139"
+  "action": {
+    "default_title": "Open Second Look",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "permissions": [
+    "contextMenus",
+    "storage"
+  ],
+  "minimum_chrome_version": "139",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
 }

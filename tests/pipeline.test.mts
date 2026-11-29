@@ -82,3 +82,20 @@ console.log("All scam-kind checks passed.");
   assert.equal(restorePlaceholders("[PERSON_1] should not call [PHONE_1] or [EMAIL_9].", reds), "Linh Tran should not call +84 912 345 678 or [EMAIL_9].");
   console.log("All leak/restore checks passed.");
 }
+
+// Dates and times are not addresses (Gemini Nano once hid "2 Dec" in an appointment reminder as an address)
+{
+  const msg = "Your appointment is on Tuesday 2 Dec at 9:30, or December 3rd. Clinic at 12 Nguyen Trai Street. ngày 2 tháng 12";
+  const r = applyEntities(msg, [
+    { text: "2 Dec", type: "ADDRESS" },
+    { text: "December 3rd", type: "ADDRESS" },
+    { text: "9:30", type: "ADDRESS" },
+    { text: "ngày 2 tháng 12", type: "ADDRESS" },
+    { text: "12 Nguyen Trai Street", type: "ADDRESS" },
+  ], []);
+  assert.ok(r.text.includes("Tuesday 2 Dec at 9:30"), "date or time hidden as an address: " + r.text);
+  assert.ok(r.text.includes("December 3rd"), r.text);
+  assert.ok(r.text.includes("ngày 2 tháng 12"), r.text);
+  assert.ok(r.text.includes("[ADDRESS_1]") && !r.text.includes("Nguyen Trai"), "a real address must still be hidden: " + r.text);
+  console.log("Date-vs-address checks passed.");
+}

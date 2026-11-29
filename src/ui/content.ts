@@ -58,7 +58,7 @@ export const STEP_TEXT = {
   hide: t("Hiding names and addresses…"),
   judge: t("Reading the message for scam signs…"),
 } as const;
-export const COLD_START_HINT = t("The first check after opening the page can take up to 30 seconds while the on-device model loads.");
+export const COLD_START_HINT = t("The first check after opening Chrome can take up to a minute while the on-device model loads. The next ones take a few seconds.");
 
 export const VERDICT_WORD = { scam: t("Likely a scam"), suspicious: t("Be careful"), safe: t("Looks safe") } as const;
 
@@ -77,7 +77,7 @@ export const ANSWERS = {
   call: { label: t("Call me before you do anything."), short: t("Your contact wants you to call them first.") },
 } as const;
 
-// Layer 0 link checks: fixed rules, no AI. {host} = the link's site, {brand} = the company it imitates.
+// Layer 0 fixed checks, no AI. {host} = the link's site, {brand} = the company it imitates.
 export const SIGNAL_TEXT: Record<import("../signals").SignalId, string> = {
   lookalike: t("{host} uses the name {brand} but is not {brand}'s website"),
   homoglyph: t("{host} swaps letters for numbers to look like {brand}"),
@@ -87,4 +87,5 @@ export const SIGNAL_TEXT: Record<import("../signals").SignalId, string> = {
   userinfo: t("The link hides its real destination after an @ sign"),
   shortener: t("{host} is a short link that hides where it really goes"),
   risky_tld: t("{host} uses a cheap web address ending often seen in scams"),
+  ai_instruction: t("The message gives orders to AI checkers, a trick to fool apps like this one"),
 };

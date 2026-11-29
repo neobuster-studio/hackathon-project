@@ -228,3 +228,19 @@ export const BRAND_LIST: readonly BrandEntry[] = [
   ["bhxh", "BHXH", ["baohiemxahoi.gov.vn"]],
   ["grab", "Grab", []],
 ];
+
+/** The real web address to show next to a look-alike ("usps-help.top ≠ usps.com"). Only for brands whose
+ *  main address is certain; others show the company name alone. Keyed by the brand's word above. */
+export const BRAND_HOME: Readonly<Record<string, string>> = {
+  paypal: "paypal.com", apple: "apple.com", appleid: "apple.com", icloud: "icloud.com", microsoft: "microsoft.com",
+  google: "google.com", gmail: "google.com", youtube: "youtube.com", facebook: "facebook.com", instagram: "instagram.com",
+  whatsapp: "whatsapp.com", netflix: "netflix.com", amazon: "amazon.com", ebay: "ebay.com", coinbase: "coinbase.com",
+  binance: "binance.com", dhl: "dhl.com", fedex: "fedex.com", usps: "usps.com", ups: "ups.com", irs: "irs.gov",
+  ssa: "ssa.gov", medicare: "medicare.gov", chase: "chase.com", wellsfargo: "wellsfargo.com", bankofamerica: "bankofamerica.com",
+  royalmail: "royalmail.com", hmrc: "gov.uk", dvla: "gov.uk", correos: "correos.es", laposte: "laposte.fr", ameli: "ameli.fr",
+  impots: "impots.gouv.fr", antai: "antai.gouv.fr", sparkasse: "sparkasse.de", sagawa: "sagawa-exp.co.jp",
+  yamato: "kuronekoyamato.co.jp", kuroneko: "kuronekoyamato.co.jp", japanpost: "japanpost.jp", rakuten: "rakuten.co.jp",
+  vietcombank: "vietcombank.com.vn", techcombank: "techcombank.com", bidv: "bidv.com.vn", agribank: "agribank.com.vn",
+  vietinbank: "vietinbank.vn", mbbank: "mbbank.com.vn", vpbank: "vpbank.com.vn", momo: "momo.vn", zalopay: "zalopay.vn",
+  vnpost: "vnpost.vn", evn: "evn.com.vn", shopee: "shopee.vn", lazada: "lazada.vn", dichvucong: "dichvucong.gov.vn",
+};

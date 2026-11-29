@@ -6,3 +6,6 @@ dist-ext/
 .taste-skill/
 .firebase/
 firebase-debug.log
+
+# Local design mockups and render tools (not part of the app)
+design-review/

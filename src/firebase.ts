@@ -37,20 +37,24 @@ export const TRIAGE_SCHEMA = {
     confidence: { type: "number" },
     kind: { type: "string", enum: [...KINDS] },
     red_flags: { type: "array", items: { type: "string" } },
+    evidence: { type: "array", items: { type: "string" } },
     summary: { type: "string" },
   },
-  required: ["verdict", "confidence", "kind", "red_flags", "summary"],
+  required: ["verdict", "confidence", "kind", "red_flags", "evidence", "summary"],
 };
 
 type Mode = (typeof InferenceMode)[keyof typeof InferenceMode];
 
-function build(mode: Mode, schema: { [key: string]: unknown }, cloudModel = "gemini-3.5-flash-lite"): GenerativeModel {
+function build(mode: Mode, schema: { [key: string]: unknown }, cloudModel = "gemini-3.5-flash-lite", image = false): GenerativeModel {
+  const text = { type: "text" as const, languages: [...new Set(["en", deviceLang])] };
   return getGenerativeModel(ai, {
     mode,
     onDeviceParams: {
-      // Declare the user's language so Nano answers in it (only languages it supports; others fall back to English)
+      // Declare the user's language so Nano answers in it (only languages it supports; others fall back to English).
+      // Only the screenshot reader asks for image input: declaring it makes Chrome load the vision part of the
+      // model too, which is heavy on the GPU and made the whole machine stall for seconds on every page open.
       createOptions: {
-        expectedInputs: [{ type: "text", languages: [...new Set(["en", deviceLang])] }, { type: "image" }],
+        expectedInputs: image ? [text, { type: "image" as const }] : [text],
         expectedOutputs: [{ type: "text", languages: [deviceLang] }],
       },
       promptOptions: { responseConstraint: schema },
@@ -76,14 +80,19 @@ export const OCR_SCHEMA = {
   properties: { message: { type: "string" } },
   required: ["message"],
 };
-export const deviceOcrModel = () => build(InferenceMode.ONLY_ON_DEVICE, OCR_SCHEMA);
+export const deviceOcrModel = () => build(InferenceMode.ONLY_ON_DEVICE, OCR_SCHEMA, undefined, true);
 
-/** Is the on-device model ready? Check first so ONLY_ON_DEVICE doesn't block for minutes on a model download. */
+/** Is the on-device model ready? Check first so ONLY_ON_DEVICE doesn't block for minutes on a model download.
+ *  Never waits more than 5 s: in some Chrome set-ups availability() never settles, which used to leave the
+ *  screenshot check spinning forever. No answer in time counts as "unavailable". */
 export async function deviceModelStatus(): Promise<"available" | "downloadable" | "downloading" | "unavailable"> {
   const LM = (globalThis as unknown as { LanguageModel?: { availability: () => Promise<string> } }).LanguageModel;
   if (!LM) return "unavailable";
   try {
-    const s = await LM.availability();
+    const s = await Promise.race([
+      LM.availability(),
+      new Promise<string>((resolve) => setTimeout(() => resolve("unavailable"), 5_000)),
+    ]);
     return s === "available" || s === "downloadable" || s === "downloading" ? s : "unavailable";
   } catch {
     return "unavailable";

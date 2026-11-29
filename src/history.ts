@@ -57,11 +57,16 @@ export async function listChecks(n = 5): Promise<HistoryItem[]> {
   });
 }
 
+/** Delete every saved check. Firestore batches hold at most 500 writes, so delete in rounds until none are left. */
 export async function clearHistory(): Promise<number> {
   const u = await user();
-  const snap = await getDocs(collection(db, "users", u.uid, "checks"));
-  const batch = writeBatch(db);
-  snap.docs.forEach((d) => batch.delete(d.ref));
-  await batch.commit();
-  return snap.size;
+  let total = 0;
+  for (;;) {
+    const snap = await getDocs(query(collection(db, "users", u.uid, "checks"), limit(400)));
+    if (snap.empty) return total;
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    total += snap.size;
+  }
 }
