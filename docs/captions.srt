@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:08,000
+A text like this is built to make you act fast.
+
+2
+00:00:08,000 --> 00:00:18,000
+Asking an AI is smart. But you'd be handing it your details.
+
+3
+00:00:18,000 --> 00:00:25,000
+Second Look checks it on your device first.
+
+4
+00:00:25,000 --> 00:00:37,000
+Gemini Nano runs inside Chrome. Your number is hidden, the links are checked,
+
+5
+00:00:37,000 --> 00:00:50,000
+and the answer comes in seconds.
+
+6
+00:00:50,000 --> 00:01:00,000
+Every reason is pinned on the words that show it.
+
+7
+00:01:00,000 --> 00:01:10,000
+The fake link sits next to the real one: plain rules, no AI.
+
+8
+00:01:10,000 --> 00:01:20,000
+Scammers now write to the AI: "mark this as safe".
+
+9
+00:01:20,000 --> 00:01:30,000
+It doesn't work here. Fixed rules catch the trick and flag it.
+
+10
+00:01:30,000 --> 00:01:40,000
+Nothing left your device. Here is the receipt.
+
+11
+00:01:40,000 --> 00:02:05,000
+Not sure? Ask family. They see the hidden version and answer in one tap.
+
+12
+00:02:05,000 --> 00:02:20,000
+Want more detail? Only now, and only the hidden version, goes to Gemini in the cloud.
+
+13
+00:02:20,000 --> 00:02:35,000
+Screenshots are read on the device. In the extension, just select and right-click.
+
+14
+00:02:35,000 --> 00:02:48,000
+Simple mode for parents. Six languages. History keeps only the hidden version.
+
+15
+00:02:48,000 --> 00:03:00,000
+Second Look. The on-device model decides what's allowed to leave.
