@@ -18,7 +18,7 @@ Is this message a scam? Gemini Nano checks it on your device, marks the evidence
 ## Links
 - Live app: https://hackathon-project-1672b.web.app
 - Code: https://github.com/neobuster-studio/hackathon-project
-- Video: <YouTube link>
+- Video: https://youtu.be/budAn1Fk624
 
 ---
 
