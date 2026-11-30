@@ -729,7 +729,9 @@ checkBtn.addEventListener("click", async () => {
     msg.focus();
     return;
   }
-  if (text.split(/\s+/).length < 4 || text.length < 20) {
+  // Japanese and Chinese have no spaces between words, so they are measured in characters instead.
+  const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
+  if (cjk ? text.replace(/\s/g, "").length < 12 : text.split(/\s+/).length < 4 || text.length < 20) {
     $("check-hint").textContent = tr("That's too short to judge. Paste the whole message.");
     msg.focus();
     return;

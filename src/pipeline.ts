@@ -1,5 +1,9 @@
 // Pure logic (no Firebase calls) — testable in Node.
 import type { Redaction } from "./redact";
+import { BRAND_LIST } from "./brands.ts";
+
+/** Company names the model sometimes mistakes for people ("Vietcombank: your account…"), lower case, no spaces. */
+const BRAND_WORDS = new Set(BRAND_LIST.flatMap(([word, name]) => [word, name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")]));
 
 export type Verdict = "safe" | "suspicious" | "scam";
 export const KINDS = ["bank", "bill", "delivery", "family", "job", "investment", "prize", "tech_support", "romance", "other"] as const;
@@ -175,7 +179,10 @@ function plausible(e: { text: string; kind: string }): boolean {
     if (DATE_LIKE.test(e.text.trim())) return false;
     return STREET.test(e.text) || (/\d/.test(e.text) && /\p{L}{2,}/u.test(e.text));
   }
-  // PERSON: every word capitalised (Linh Tran, Anna Lee); rejects "mamá", "Ngân hàng", "PHONE_1"
+  // PERSON: every word capitalised (Linh Tran, Anna Lee); rejects "mamá", "Ngân hàng", "PHONE_1".
+  // A company name is not a person: hiding "Vietcombank" also made the leak blocker refuse to send any text whose
+  // link still contained "vietcombank".
+  if (BRAND_WORDS.has(e.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))) return false;
   const words = e.text.split(/\s+/).filter(Boolean);
   return words.length <= 5 && words.every((w) => /^\p{Lu}[\p{Ll}'’.-]*$/u.test(w) || /^\p{Lu}\.?$/u.test(w));
 }

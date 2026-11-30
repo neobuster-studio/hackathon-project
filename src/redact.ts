@@ -21,8 +21,9 @@ const RULES: { kind: string; re: RegExp }[] = [
   { kind: "IBAN", re: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g },
   // Card numbers: 4 groups of 4 digits (space/dash separated) or 15–16 consecutive digits
   { kind: "CARD", re: /\b(?:\d{4}[ -]){3}\d{4}\b|\b\d{15,16}\b/g },
-  // OTP / verification codes next to a keyword
-  { kind: "OTP", re: /\b(?:otp|code|pin|passcode|verification)\b[^\d\n]{0,20}(\d{4,8})\b/gi },
+  // OTP / verification codes next to a keyword. The digits must stand alone: "the code we sent to 0912 345 678"
+  // is a phone number, and taking only "0912" as a code used to leave "345 678" visible.
+  { kind: "OTP", re: /\b(?:otp|code|pin|passcode|verification)\b[^\d\n]{0,20}(\d{4,8})\b(?![ .-]?\d)/gi },
   // International or local phone numbers (≥ 9 digits).
   // The second form is a short local number with a separator, e.g. 555-0142 (bare 7-digit runs stay: often amounts).
   { kind: "PHONE", re: /(?:\+\d{1,3}[ .-]?)?(?:\(?\d{2,4}\)?[ .-]?){2,4}\d{3,4}\b|\b\d{3}[-.]\d{4}\b/g },

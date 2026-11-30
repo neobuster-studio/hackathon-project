@@ -99,3 +99,17 @@ console.log("All scam-kind checks passed.");
   assert.ok(r.text.includes("[ADDRESS_1]") && !r.text.includes("Nguyen Trai"), "a real address must still be hidden: " + r.text);
   console.log("Date-vs-address checks passed.");
 }
+
+// A brand is not a person (Gemini Nano once hid "Vietcombank" as a name, and the leak blocker then refused
+// every message whose link contained "vietcombank").
+{
+  const r = applyEntities("Vietcombank: verify at vietcombank-xacthuc.com. Bank of America and Linh Tran.", [
+    { text: "Vietcombank", type: "PERSON" },
+    { text: "Bank of America", type: "PERSON" },
+    { text: "Linh Tran", type: "PERSON" },
+  ], []);
+  assert.ok(r.text.startsWith("Vietcombank:"), r.text);
+  assert.ok(r.text.includes("Bank of America"), r.text);
+  assert.ok(r.text.includes("[PERSON_1]") && !r.text.includes("Linh Tran"), r.text);
+  console.log("Brand-vs-person checks passed.");
+}

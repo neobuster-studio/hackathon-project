@@ -60,3 +60,13 @@ console.log("All redaction checks passed.");
   if (b.includes("[")) throw new Error("date or price hidden: " + b);
   console.log("Short phone checks passed.");
 }
+
+// A phone number right after the word "code" is a phone number, not a code followed by leftover digits.
+{
+  const { redact } = await import("../src/redact.ts");
+  const r = redact("Verify now and enter the code we sent to 0912 345 678.").text;
+  if (/\d{3}/.test(r)) throw new Error("digits left visible: " + r);
+  const otp = redact("Your OTP code is 482913. Don't share it.").text;
+  if (!otp.includes("[OTP_1]")) throw new Error("OTP not hidden: " + otp);
+  console.log("Code-vs-phone checks passed.");
+}
